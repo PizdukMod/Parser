@@ -36,18 +36,20 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 SOURCES = [
     "https://freevpn.happcluchi.workers.dev",
     "https://meowcat.me/vpn",
+    "https://halyavavpnz.aeryxvpn.workers.dev",
     "https://sub.namazvpn.workers.dev",
     "https://raw.githubusercontent.com/Ilyacom4ik/free-v2ray-2026/refs/heads/main/subscriptions/FreeCFGHub1.txt",
     "https://sub.vlessfo.ru/vlessforu/working_configs.txt", #vlessforu
     "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
-    "https://raw.githubusercontent.com/OceaniaVPN/StekloVPN/refs/heads/main/configs/okeania_auto.txt",
+    "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
+    "https://p.kfwl.lol/h=FreeUlitka/https://sub.gghost.ru/s9cJUKQCrxJqrWMg",
     "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
-    "https://raw.githubusercontent.com/korol5028/korol-vpn/main/Pohyu.txt",
-    "https://clck.ly/3WnEfT", #Unlisted
+    "https://tri.su/OAqD0", #Unlisted
     "https://gidroksi.fun/free",
     "https://sub.safecdn.eu.cc/sub",
     "https://tshbotpopup.ru/subscriptions/04920673-035c-410d-94e4-5b1469d3fb6f.txt",
     "https://github.com/theakres/VPN/raw/main/all", #akres
+    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=xv1x2xG9hHbfIrdLsxGjGd5i6MhNe0/3qYtFakXgq8Rtn21PJSFotmogqS8EaqlOg5ow/oOI2JCLOa%2B9YYTodQ%3D%3D",
     "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=F6wVeTN5txs/L16UBu%2BIsLM02HYYIMn5pHkx/X5QLglR/q9gUb%2BlC/C1LQ7xYwImR4L8KWbfibJOpbWABWX/7m9Z02x9Em%2BVpuTMNyEqQCG8PBJ9ghJGhdGGR0f5ChPq",
 ]
 

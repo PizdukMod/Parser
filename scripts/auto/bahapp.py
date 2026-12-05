@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, unquote
 
 import requests
 
-# Источник подписки (vless:// ссылки). Не должен совпадать с файлом назначения.
+# Источник подписки (vless:// и hysteria2:// ссылки). Не должен совпадать с файлом назначения.
 SUB_URL = "https://github.com/PizdukMod/PizdukVPN/raw/refs/heads/main/sub"
 
 REPO = "PizdukMod/PizdukVPN"
@@ -18,9 +18,15 @@ FILE_PATH = 'suB.auto2'
 GITHUB_API = f"https://api.github.com/repos/{REPO}/contents/{FILE_PATH}"
 
 REMARKS = '😍@PizMod🏴PizdukVPN👀Авто😎выбор'
+# Название второго автовыбора (только Hy2). Если Hy2 в подписке нет - не добавляется.
+HY2_REMARKS = '🏴 Автовыбор Hy2'
 
-PROBE_URL = "https://www.gstatic.com/generate_204"
+# Сайт для проверки соединения (раньше был gstatic). Можно переопределить через env PROBE_URL.
+PROBE_URL = os.environ.get("PROBE_URL", "https://cp.cloudflare.com/generate_204")
 PROBE_INTERVAL = "1m"
+
+# Максимум серверов в одном автовыборе (чтобы клиент не тонул в пробах). 0 = без лимита.
+MAX_NODES = int(os.environ.get("MAX_NODES", "200"))
 
 HEADER = ''
 
@@ -107,16 +113,19 @@ AD_BLOCK_DOMAINS = [
 
 
 def fetch_subscription():
+    """Возвращает (vless_links, hy2_links), без дублей, порядок сохраняется."""
     last_err = None
-    for attempt in range(3):
+    for attempt in range(4):
         try:
-            r = requests.get(SUB_URL, timeout=20)
+            r = requests.get(
+                SUB_URL, timeout=20, headers={"User-Agent": "PizdukVPN-autoselect"}
+            )
             r.raise_for_status()
             break
         except requests.RequestException as e:
             last_err = e
             print(f"fetch attempt {attempt + 1} failed: {e}", file=sys.stderr)
-            time.sleep(3)
+            time.sleep(2 * (attempt + 1))
     else:
         raise last_err
 
@@ -126,14 +135,28 @@ def fetch_subscription():
         decoded = base64.b64decode(
             raw + "=" * (-len(raw) % 4)
         ).decode("utf-8")
+        if "://" not in decoded:
+            decoded = raw
     except Exception:
         decoded = raw
 
-    return [
-        line.strip()
-        for line in decoded.splitlines()
-        if line.strip().startswith("vless://")
-    ]
+    vless, hy2, seen = [], [], set()
+    for line in decoded.splitlines():
+        line = line.strip()
+        low = line.lower()
+        if low.startswith("vless://"):
+            target = vless
+        elif low.startswith(("hysteria2://", "hy2://")):
+            target = hy2
+        else:
+            continue
+        # дубль = та же ссылка без имени (#...)
+        key = line.partition("#")[0]
+        if key in seen:
+            continue
+        seen.add(key)
+        target.append(line)
+    return vless, hy2
 
 
 def slugify_tag(name, used):
@@ -145,6 +168,23 @@ def slugify_tag(name, used):
         tag = base + "_" + str(i)
     used.add(tag)
     return tag
+
+
+def split_host_port(hostpart, default_port=None):
+    """host:port / [ipv6]:port -> (host, port_raw)."""
+    hostpart = hostpart.strip().rstrip("/")
+    if hostpart.startswith("["):
+        host, _, rest = hostpart[1:].partition("]")
+        port_raw = rest.lstrip(":")
+    else:
+        host, _, port_raw = hostpart.rpartition(":")
+        if not host:
+            host, port_raw = port_raw, ""
+    if not port_raw:
+        if default_port is None:
+            raise ValueError("no port")
+        port_raw = str(default_port)
+    return host, port_raw
 
 
 def parse_vless(link, used_tags):
@@ -161,8 +201,7 @@ def parse_vless(link, used_tags):
             return None
 
         hostname, _, query = hostpart.partition("?")
-        host, _, port_raw = hostname.rpartition(":")
-        host = host.strip("[]")  # IPv6
+        host, port_raw = split_host_port(hostname)
         port = int(port_raw.split("/", 1)[0].strip())
 
         params = parse_qs(query)  # значения уже декодированы
@@ -180,6 +219,10 @@ def parse_vless(link, used_tags):
         if network == "raw":
             network = "tcp"
         security = q("security", "none")
+
+        if security == "reality" and not (q("pbk") and q("sni")):
+            print("skip reality without pbk/sni: " + name, file=sys.stderr)
+            return None
 
         outbound = {
             "tag": slugify_tag(name, used_tags),
@@ -201,12 +244,14 @@ def parse_vless(link, used_tags):
             }
         elif security == "tls":
             tls = {
-                "serverName": q("sni"),
+                "serverName": q("sni") or q("host") or host,
                 "fingerprint": q("fp", "chrome"),
             }
             alpn_raw = q("alpn")
             if alpn_raw:
                 tls["alpn"] = alpn_raw.split(",")
+            if q("allowInsecure") in ("1", "true"):
+                tls["allowInsecure"] = True
             ss["tlsSettings"] = tls
 
         if network == "grpc":
@@ -226,6 +271,16 @@ def parse_vless(link, used_tags):
             if q("mode"):
                 xs["mode"] = q("mode")
             ss["xhttpSettings"] = xs
+        elif network == "tcp" and q("headerType") == "http":
+            ss["tcpSettings"] = {
+                "header": {
+                    "type": "http",
+                    "request": {
+                        "path": [q("path", "/")],
+                        "headers": {"Host": [q("host", host)]},
+                    },
+                }
+            }
 
         return outbound
 
@@ -237,14 +292,95 @@ def parse_vless(link, used_tags):
         return None
 
 
-def build_config(outbounds):
+def parse_hy2(link, used_tags):
+    """hysteria2://auth@host:port/?sni=..&insecure=1&obfs=salamander&obfs-password=..#name"""
+    try:
+        body = link.split("://", 1)[1]
+        left, _, frag = body.partition("#")
+        main, _, query = left.partition("?")
+        auth, _, hostpart = main.rpartition("@")
+        auth = unquote(auth)
+        if not auth:
+            print("skip hy2 without auth: " + frag, file=sys.stderr)
+            return None
+
+        host, port_raw = split_host_port(hostpart, default_port=443)
+        params = parse_qs(query)
+
+        def q(key, default=""):
+            return params.get(key, [default])[0]
+
+        # порт может быть списком/диапазоном: 443,20000-30000
+        port, hop = None, q("mport")
+        for part in port_raw.split(","):
+            part = part.strip()
+            if part.isdigit() and port is None:
+                port = int(part)
+            elif "-" in part and not hop:
+                hop = part
+        if port is None:
+            port = int(hop.split("-")[0]) if hop else 443
+
+        name = unquote(frag) if frag else host
+
+        tls = {
+            "serverName": q("sni") or host,
+            "alpn": ["h3"],
+        }
+        if q("insecure") in ("1", "true"):
+            tls["allowInsecure"] = True
+        if q("pinSHA256"):
+            tls["pinnedPeerCertSha256"] = q("pinSHA256").replace(":", "").lower()
+
+        hy = {"version": 2, "auth": auth}
+        if hop:
+            hy["udphop"] = {"port": hop.replace(",", "-") if "," in hop else hop,
+                            "interval": 30}
+
+        ss = {
+            "network": "hysteria",
+            "security": "tls",
+            "tlsSettings": tls,
+            "hysteriaSettings": hy,
+        }
+        if q("obfs") == "salamander" and q("obfs-password"):
+            ss["finalmask"] = {
+                "udp": [
+                    {
+                        "type": "salamander",
+                        "settings": {"password": q("obfs-password")},
+                    }
+                ]
+            }
+
+        return {
+            "tag": slugify_tag(name, used_tags),
+            "protocol": "hysteria",
+            "settings": {"version": 2, "address": host, "port": port},
+            "streamSettings": ss,
+        }
+
+    except Exception as e:
+        print(
+            "skip broken hy2 link: " + link[:60] + "... (" + str(e) + ")",
+            file=sys.stderr,
+        )
+        return None
+
+
+def build_config(outbounds, remarks):
     all_tags = [o["tag"] for o in outbounds]
 
     # Серверы "только для Телеграма" не берём в автовыбор.
     tags = [t for t in all_tags if "telegram-only" not in t] or all_tags
+    if MAX_NODES and len(tags) > MAX_NODES:
+        print(f"[i] {remarks}: лимит {MAX_NODES}, обрезано {len(tags) - MAX_NODES}")
+        tags = tags[:MAX_NODES]
+    used = set(tags)
+    outbounds = [o for o in outbounds if o["tag"] in used]
 
     return {
-        "remarks": REMARKS,
+        "remarks": remarks,
         "log": {"loglevel": "warning"},
         "dns": {
             "servers": [
@@ -263,6 +399,9 @@ def build_config(outbounds):
                 "8.8.8.8",
             ],
             "queryStrategy": "UseIP",
+        },
+        "policy": {
+            "levels": {"0": {"handshake": 4, "connIdle": 300}},
         },
         "observatory": {
             "subjectSelector": tags,
@@ -330,19 +469,25 @@ def build_config(outbounds):
                     "domain": AD_BLOCK_DOMAINS,
                     "outboundTag": "block",
                 },
-                # 3. Российские сайты - напрямую
+                # 3. Торренты - напрямую, не гоним через VPN
+                {
+                    "type": "field",
+                    "protocol": ["bittorrent"],
+                    "outboundTag": "direct",
+                },
+                # 4. Российские сайты - напрямую
                 {
                     "type": "field",
                     "domain": RU_DIRECT_DOMAINS,
                     "outboundTag": "direct",
                 },
-                # 4. Российские IP - напрямую
+                # 5. Российские IP - напрямую
                 {
                     "type": "field",
                     "ip": ["geoip:ru"],
                     "outboundTag": "direct",
                 },
-                # 5. Всё остальное - через автовыбор лучшего сервера
+                # 6. Всё остальное - через автовыбор лучшего сервера
                 {
                     "type": "field",
                     "network": "tcp,udp",
@@ -360,44 +505,51 @@ def push_to_repo(content):
         "X-GitHub-Api-Version": "2022-11-28",
     }
 
-    sha = None
-    current = None
-    r = requests.get(
-        GITHUB_API, headers=headers, params={"ref": BRANCH}, timeout=30
-    )
-    if r.status_code == 200:
-        data = r.json()
-        sha = data.get("sha")
-        try:
-            current = base64.b64decode(data.get("content", "")).decode("utf-8")
-        except Exception:
-            current = None
-    elif r.status_code != 404:
-        print("GitHub GET:", r.status_code, r.text, file=sys.stderr)
-        r.raise_for_status()
-
-    if current == content:
-        print(f"[=] {FILE_PATH}: без изменений, коммит пропущен")
-        return
-
-    payload = {
-        "message": f"Update {FILE_PATH}",
-        "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
-        "branch": BRANCH,
-    }
-    if sha:
-        payload["sha"] = sha
-
-    response = requests.put(
-        GITHUB_API, headers=headers, json=payload, timeout=30
-    )
-    if not response.ok:
-        print(
-            "GitHub PUT:", response.status_code, response.text,
-            file=sys.stderr,
+    for attempt in range(3):
+        sha = None
+        current = None
+        r = requests.get(
+            GITHUB_API, headers=headers, params={"ref": BRANCH}, timeout=30
         )
-    response.raise_for_status()
-    print(f"[+] GitHub: updated {FILE_PATH}")
+        if r.status_code == 200:
+            data = r.json()
+            sha = data.get("sha")
+            try:
+                current = base64.b64decode(data.get("content", "")).decode("utf-8")
+            except Exception:
+                current = None
+        elif r.status_code != 404:
+            print("GitHub GET:", r.status_code, r.text, file=sys.stderr)
+            r.raise_for_status()
+
+        if current == content:
+            print(f"[=] {FILE_PATH}: без изменений, коммит пропущен")
+            return
+
+        payload = {
+            "message": f"Update {FILE_PATH}",
+            "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+            "branch": BRANCH,
+        }
+        if sha:
+            payload["sha"] = sha
+
+        response = requests.put(
+            GITHUB_API, headers=headers, json=payload, timeout=30
+        )
+        # 409/422 - sha устарел (кто-то успел закоммитить): пробуем ещё раз
+        if response.status_code in (409, 422) and attempt < 2:
+            print("GitHub PUT конфликт, повтор...", file=sys.stderr)
+            time.sleep(2)
+            continue
+        if not response.ok:
+            print(
+                "GitHub PUT:", response.status_code, response.text,
+                file=sys.stderr,
+            )
+        response.raise_for_status()
+        print(f"[+] GitHub: updated {FILE_PATH}")
+        return
 
 
 def main():
@@ -415,22 +567,26 @@ def main():
             file=sys.stderr,
         )
 
-    links = fetch_subscription()
-    print(f"[i] Получено VLESS-ссылок: {len(links)}")
+    vless_links, hy2_links = fetch_subscription()
+    print(f"[i] VLESS: {len(vless_links)}, Hy2: {len(hy2_links)}")
 
     used_tags = set()
-    outbounds = []
-    for link in links:
-        outbound = parse_vless(link, used_tags)
-        if outbound:
-            outbounds.append(outbound)
+    vless_out = [o for o in (parse_vless(l, used_tags) for l in vless_links) if o]
+    hy2_out = [o for o in (parse_hy2(l, used_tags) for l in hy2_links) if o]
 
-    if not outbounds:
-        print("no valid vless links parsed, aborting", file=sys.stderr)
+    if not vless_out and not hy2_out:
+        print("no valid links parsed, aborting", file=sys.stderr)
         sys.exit(1)
 
-    config = build_config(outbounds)
-    file_content = HEADER + json.dumps([config], ensure_ascii=False, indent=2)
+    configs = []
+    if vless_out:
+        configs.append(build_config(vless_out, REMARKS))
+    # Автовыбор Hy2 - только если Hy2 есть в подписке
+    if hy2_out:
+        configs.append(build_config(hy2_out, HY2_REMARKS))
+    print(f"[i] Автовыборов: {len(configs)} (vless={len(vless_out)}, hy2={len(hy2_out)})")
+
+    file_content = HEADER + json.dumps(configs, ensure_ascii=False, indent=2)
 
     push_to_repo(file_content)
 

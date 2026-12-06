@@ -44,9 +44,11 @@ SOURCES = [
     "https://app.veda.beer/prairieuhnt",
     "https://sub.namazvpn.workers.dev",
     "https://sub.vlessfo.ru/vlessforu/working_configs.txt", #vlessforu
+    "https://raw.githubusercontent.com/4harbediayartem-cmd/CEZMEGA/refs/heads/main/%D0%A6%D0%B5%D0%B7%D0%B0%D1%80%D1%8C%20%D0%9B%D1%83%D1%87%D1%88%D0%B8%D0%B9%20%D0%B1%D1%8B%D1%81%D1%82%D1%80%D1%8B%D0%B9%20%D0%B2%D0%BF%D0%BD",
     "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
     "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
     "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
+    "https://static.huanaan.xyz/sub/-K_cRn-oh1dDsPsc",
     "https://tri.su/OAqD0", #Unlisted
     "https://gidroksi.fun/free",
     "https://sub.safecdn.eu.cc/sub",

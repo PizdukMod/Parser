@@ -35,12 +35,24 @@ SOURCES = [
     # РКП
     "https://gidroksi.fun/black-list",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
+    "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl",
     # Слитые
-    "https://mifa.world/gexan",
+    "https://mifa.world/dexter",
     "https://v-p-n.trade/sub/for-russia",
-    "https://notfreesubnewcode.newcodevless.workers.dev/d482ba8b1903173fa87095d0ef9d86a47b9c462e672981f94cb16c92b57b2d02",
+    # kakao vpn
+    "https://cacaolink.xyz/s/e4ULrk7AkbmP1_T3pMxKfA",
+    "https://onnclenk.com/s/UvyCA93cAEsKf3AqmpgZNQ",
+    "https://cacaolink.xyz/s/VRBVhWbPj771Z2OCZ4dPGA",
+    "https://kkoconnect.net/s/bcQjd1B1m1ejRvKzzkRTeg",
+    # плохие (много не рабочих или просто плохие)
+    "https://clck.ru/3VbV3Z", #vsem +- норм
+    "https://tgmansion.fun/sub/1d6deaf2f7e50f09/wl", #популярный
+    "https://bit.ly/SubMain", #много не рабочих
+    "https://freetg-sub-main.layero.app/subs/wl.txt",
+    "https://codeberg.org/telegram-alt_vpn_obxod/obxod_white-black_list/raw/branch/main/subs.txt",
+    "https://tgmansion.fun/sub/1d6deaf2f7e50f09", #популярен
+    "https://hub.mos.ru/onyx/kuertov-sub/-/raw/main/blacklist.txt",
     # Из чс
-    "https://freevpn.happcluchi.workers.dev",
     "https://halyavavpnz.aeryxvpn.workers.dev",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",

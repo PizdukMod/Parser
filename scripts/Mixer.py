@@ -40,22 +40,25 @@ SOURCES = [
     "https://v-p-n.trade/sub/for-russia",
     "https://notfreesubnewcode.newcodevless.workers.dev/d482ba8b1903173fa87095d0ef9d86a47b9c462e672981f94cb16c92b57b2d02",
     # Из чс
+    "https://freevpn.happcluchi.workers.dev",
+    "https://halyavavpnz.aeryxvpn.workers.dev",
+    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
+    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
+    "https://mirror.gidroksi.fun/msub/ModulVPN",
+    "https://app.veda.beer/prairieuhnt",
     "https://sub.namazvpn.workers.dev",
-    "https://pozor.bond/sub/aeryxvpn",
-    "https://raw.githubusercontent.com/Ilyacom4ik/free-v2ray-2026/refs/heads/main/subscriptions/FreeCFGHub1.txt",
     "https://sub.vlessfo.ru/vlessforu/working_configs.txt", #vlessforu
+    "https://raw.githubusercontent.com/4harbediayartem-cmd/CEZMEGA/refs/heads/main/%D0%A6%D0%B5%D0%B7%D0%B0%D1%80%D1%8C%20%D0%9B%D1%83%D1%87%D1%88%D0%B8%D0%B9%20%D0%B1%D1%8B%D1%81%D1%82%D1%80%D1%8B%D0%B9%20%D0%B2%D0%BF%D0%BD",
     "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
-    "https://raw.githubusercontent.com/OceaniaVPN/StekloVPN/refs/heads/main/configs/okeania_auto.txt",
+    "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
     "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
-    "https://raw.githubusercontent.com/korol5028/korol-vpn/main/Pohyu.txt",
-    "https://bit.ly/LimeVPN",
-    "https://bit.ly/49lA8Yk#PiroShok",
-    "https://clck.ly/3WnEfT",
-    "https://clck.ru/3XGXXm", #piroshok
+    "https://static.huanaan.xyz/sub/-K_cRn-oh1dDsPsc",
+    "https://tri.su/OAqD0", #Unlisted
+    "https://gidroksi.fun/free",
     "https://sub.safecdn.eu.cc/sub",
     "https://tshbotpopup.ru/subscriptions/04920673-035c-410d-94e4-5b1469d3fb6f.txt",
     "https://github.com/theakres/VPN/raw/main/all", #akres
-    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=F6wVeTN5txs/L16UBu%2BIsLM02HYYIMn5pHkx/X5QLglR/q9gUb%2BlC/C1LQ7xYwImR4L8KWbfibJOpbWABWX/7m9Z02x9Em%2BVpuTMNyEqQCG8PBJ9ghJGhdGGR0f5ChPq", 
+    "https://pozor.bond/sub/aeryxvpn",
 ]
 
 

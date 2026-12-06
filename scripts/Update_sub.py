@@ -40,6 +40,7 @@ SOURCES = [
     "https://halyavavpnz.aeryxvpn.workers.dev",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
+    "https://mirror.gidroksi.fun/msub/ModulVPN",
     "https://app.veda.beer/prairieuhnt",
     "https://sub.namazvpn.workers.dev",
     "https://sub.vlessfo.ru/vlessforu/working_configs.txt", #vlessforu

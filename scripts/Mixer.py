@@ -32,6 +32,7 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 SOURCES = [
     # Большие
     "https://freevpn.happcluchi.workers.dev",
+    "https://mix.aeryxvpn.workers.dev",
     # РКП
     "https://gidroksi.fun/black-list",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
@@ -39,6 +40,9 @@ SOURCES = [
     # Слитые
     "https://mifa.world/lightning",
     "https://v-p-n.trade/sub/for-russia",
+    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2PeUWfpWpdOUvOeNWrBgAX98qiT06gURdNejXhujIa0P",
+    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2CpHM2RHfuuy3nVPJh0tRl8ORlSgbyA7uaRUxmQroBWD",
+    "https://p.kfwl.lol/h=FreeUlitka/https://vitalvpn.site/sub/97c27fbe4b3533b0fb54b862", #29 дек.
     # kakao vpn
     "https://cacaolink.xyz/s/e4ULrk7AkbmP1_T3pMxKfA",
     "https://onnclenk.com/s/UvyCA93cAEsKf3AqmpgZNQ",
@@ -91,6 +95,18 @@ SOURCE_MARKS = {
 SOURCE_EMOJI_POOL = (
     "🎄", "🎅", "🦌", "🎁", "⛷️", "🏂", "🧣", "🧤", "🔔", "🕯️", "🍪", "🥛", "🦉", "🐧",
     "🧸", "🪵", "🍊", "⭐", "🌨️", "🏔️", "🛷", "🎿", "🥶", "🍷", "🧦", "🌲",
+    # Новогодние ёлочные игрушки и украшения
+    "🎇", "🎆", "✨", "🌟", "💫", "❄️", "☃️", "⛄", "🎊", "🎉", "🎈", "🎀",
+    # Зимние персонажи и сказки
+    "🤶", "🧝", "🧚", "👼", "🐻‍❄️", "🦭", "🐇", "🦊",
+    # Зимняя еда и напитки
+    "🍫", "🍬", "🍭", "🧁", "🍰", "🥧", "☕", "🍵", "🥂", "🍾", "🧃",
+    # Зимние активности и предметы
+    "⛸️", "🎿", "🛹", "🧊", "🌬️", "🌫️", "🧤", "🧥", "👢", "🧶", "🪄",
+    # Праздничные символы
+    "🎵", "🎶", "📯", "🪅", "🎯", "🎲", "🃏", "🕹️",
+    # Природа и животные
+    "🌌", "🌙", "☁️", "🦌", "🐿️", "🦔", "🐦", "🕊️",
 )
 
 
@@ -489,9 +505,9 @@ COUNTRY_NAMES = {
     "AR": "Аргентина", "CL": "Чили", "ZA": "ЮАР", "RO": "Румыния",
     "BG": "Болгария", "GR": "Греция", "HU": "Венгрия", "SK": "Словакия",
     "SI": "Словения", "HR": "Хорватия", "RS": "Сербия", "LU": "Люксембург",
-    "LI": "Лихтенштейн", "MT": "Мальта", "CY": "Кипр", "TH": "Таиланд",
+    "LI": "Лихтенштейн", "MT": "Мальта", "MK": "Македония","CY": "Кипр", "TH": "Таиланд",
     "VN": "Вьетнам", "ID": "Индонезия", "MY": "Малайзия", "PH": "Филиппины",
-    "NZ": "Новая Зеландия",
+    "NZ": "Новая Зеландия", "NG": "Нигерия",
 }
 
 # Длинные названия сокращаем

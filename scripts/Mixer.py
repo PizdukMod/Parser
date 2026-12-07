@@ -37,6 +37,9 @@ SOURCES = [
     "https://gidroksi.fun/black-list",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl",
+    "https://hub.mos.ru/kfwl/auto/raw/main/fullbl",
+    "https://hub.mos.ru/kfwl/auto/-/raw/main/wl",
+    "https://hub.mos.ru/kfwl/sub/raw/main/sub.txt",
     # Слитые
     "https://mifa.world/lightning",
     "https://v-p-n.trade/sub/for-russia",

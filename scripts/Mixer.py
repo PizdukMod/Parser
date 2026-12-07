@@ -37,7 +37,7 @@ SOURCES = [
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl",
     # Слитые
-    "https://mifa.world/dexter",
+    "https://mifa.world/lightning",
     "https://v-p-n.trade/sub/for-russia",
     # kakao vpn
     "https://cacaolink.xyz/s/e4ULrk7AkbmP1_T3pMxKfA",

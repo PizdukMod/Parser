@@ -42,7 +42,6 @@ SOURCES = [
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
     "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2PeUWfpWpdOUvOeNWrBgAX98qiT06gURdNejXhujIa0P",
     "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2CpHM2RHfuuy3nVPJh0tRl8ORlSgbyA7uaRUxmQroBWD",
-    "https://p.kfwl.lol/h=FreeUlitka/https://vitalvpn.site/sub/97c27fbe4b3533b0fb54b862", #после 29.12 удалить
     "https://mirror.gidroksi.fun/msub/ModulVPN",
     "https://app.veda.beer/prairieuhnt",
     "https://sub.namazvpn.workers.dev",

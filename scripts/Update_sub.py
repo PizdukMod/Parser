@@ -2,7 +2,7 @@
 # PizdukVPN «ЧС» ❄️ — сбор, проверка и публикация подписки (output/sub.txt)
 # Проверка (под РФ): TCP -> ядро (туннель, keep-alive, залп, выходной IP) -> YouTube (жёстко) ->
 # «глубокая» загрузка (ловит обрыв данных после ~16 КБ и троттлинг ТСПУ до единиц КБ/с) ->
-# замер скорости (>= 1 МБ/с, отдельный этап) -> check-host из РФ (мягко: калибровка, штрафы, предохранитель) ->
+# замер скорости (отдельный этап; сейчас выключен: MIN_SPEED_MBPS = 0) -> check-host из РФ (мягко: калибровка, штрафы, предохранитель) ->
 # 2 повторных прогона с паузой (YouTube + глубокая загрузка + контроль «плывущего» пинга) -> история стабильности (output/health.json).
 # На российском раннере (авто-определение) check-host не нужен: всё проверяется напрямую из РФ.
 # Лимиты: check-host идёт ТОЛЬКО по лучшим после dedupe (RU_PREFETCH=0), ~4 запроса на проверку, бюджет запросов,
@@ -59,6 +59,15 @@ SOURCES = [
     "https://p.kfwl.lol/https://user.horoshi.icu/ohqrTv9W6b5EEMHMg4JNr6wR",
 ]
 
+# Источники с датой окончания: начиная с этой даты (включительно) источник пропускается САМ, список SOURCES
+# править не нужно. Эмодзи-метки остальных источников при этом не «прыгают» (считаются по полному списку).
+# Пустой словарь = отключить. Формат даты: ГГГГ-ММ-ДД.
+SOURCE_EXPIRES = {
+    # "url":"2027-01-10",
+    "https://p.kfwl.lol/https://user.horoshi.icu/ohqrTv9W6b5EEMHMg4JNr6wR": "2026-12-13",   # «13 декабря удалить нижнюю подписку»
+}
+ALL_SOURCES = list(SOURCES)
+
 
 # ============================================================
 # МЕТКИ ИСТОЧНИКОВ — эмодзи в КОНЦЕ названия конфига показывает, откуда он взят
@@ -83,7 +92,7 @@ SOURCE_EMOJI_POOL = (
 def build_source_marks():
     marks = dict(SOURCE_MARKS)
     used = set(marks.values())
-    for url in SOURCES:
+    for url in ALL_SOURCES + [u for u in SOURCES if u not in ALL_SOURCES]:
         if url in marks:
             continue
         start = int(hashlib.md5(url.encode("utf-8")).hexdigest(), 16) % len(SOURCE_EMOJI_POOL)
@@ -105,7 +114,22 @@ CANDIDATES_URL = os.environ.get("CANDIDATES_URL", "").strip()
 if CANDIDATES_URL:
     SOURCES = [CANDIDATES_URL]
 
-SOURCE_MARK = build_source_marks()
+SOURCE_MARK = build_source_marks()      # по ПОЛНОМУ списку, до удаления истёкших источников
+
+
+def _source_expired(url):
+    d = SOURCE_EXPIRES.get(url)
+    if not d:
+        return False
+    try:
+        return datetime.date.today() >= datetime.date.fromisoformat(str(d))
+    except ValueError:
+        return False
+
+
+_expired_sources = [u for u in SOURCES if _source_expired(u)]
+if _expired_sources:
+    SOURCES = [u for u in SOURCES if u not in _expired_sources]
 
 
 def mark_of(url):
@@ -233,10 +257,16 @@ def _auto_concurrency(default=45):
 
 CONCURRENCY = _auto_concurrency()
 _sc = os.environ.get("START_CONCURRENCY", "").strip()
-START_CONCURRENCY = int(_sc) if _sc.isdigit() and int(_sc) > 0 else max(4, (os.cpu_count() or 2) * 3)  # одновременных СТАРТОВ ядра           # одновременных xray/sing-box процессов (было 15; ~30-50 МБ RAM на процесс)
+START_CONCURRENCY = int(_sc) if _sc.isdigit() and int(_sc) > 0 else max(4, (os.cpu_count() or 2) * 3)   # одновременных СТАРТОВ ядра (CONCURRENCY — сколько ядер живёт одновременно, ~30-50 МБ RAM на процесс)
 XRAY_STARTUP_TIMEOUT = 15.0 # сек: максимум ждём, пока ядро откроет локальный порт
 XRAY_TEST_TIMEOUT = 10.0   # сек на ОДИН тестовый запрос через прокси
 XRAY_BINARY = "xray"       # должен быть в PATH
+
+# --- TLS как в клиенте ---
+# Раньше ядро проверяло конфиги с allowInsecure=true: сервер с самоподписанным / чужим сертификатом проходил проверку,
+# а в клиенте (проверка сертификата включена) давал вечный «Тайм-аут». Теперь allowInsecure берётся из самой ссылки
+# (allowInsecure=1 / insecure=1), по умолчанию — строгая проверка. TLS_STRICT=0 (переменная окружения) — как раньше.
+TLS_STRICT = os.environ.get("TLS_STRICT", "1").strip() != "0"
 
 # --- Hy2 (проверяется через sing-box, т.к. это UDP/QUIC) ---
 CHECK_HY2 = True           # False — не проверять hy2 вообще
@@ -359,11 +389,15 @@ SPEED_SCORE_MS = 400.0         # вклад скорости в балл: + SPEE
 SPEED_WEIGHT = 0.1             # вклад времени отдачи (upload) в итоговый балл
 
 # --- Отдача (upload): ловит «полусломанные» туннели, где вниз идёт, а вверх нет ---
-UPLOAD_URL = "https://speed.cloudflare.com/__up"
+# Раньше выполнялась для КАЖДОГО конфига (до 15 сек), хотя при REQUIRE_UPLOAD=False она только чуть сдвигает балл
+# (+0.1 × мс). Теперь выключена: экономит время запуска. Вернуть: UPLOAD_CHECK=1 (переменная окружения).
+UPLOAD_URL = "https://speed.cloudflare.com/__up" if os.environ.get("UPLOAD_CHECK", "0").strip() == "1" else ""
 UPLOAD_BYTES = 256 * 1024
 UPLOAD_TIMEOUT = 15.0
 UPLOAD_MAX_MS = 9000
 REQUIRE_UPLOAD = False       # False — если раннер не достаёт до UPLOAD_URL
+if REQUIRE_UPLOAD and not UPLOAD_URL:
+    UPLOAD_URL = "https://speed.cloudflare.com/__up"
 
 # --- Доступ к заблокированным сайтам (главное для ЧС-подписки) ---
 BLOCKED_URLS = [               # YouTube проверяется отдельно и жёстко (YOUTUBE_CHECK)
@@ -375,6 +409,20 @@ MIN_BLOCKED_OK = 1          # сколько из BLOCKED_URLS должны от
 # --- Стабильность ---
 MAX_JITTER = 5.0            # макс/мин пинг в тёплых запросах (+100 мс запаса)
 REQUIRE_STABLE_EXIT_IP = True   # выходной IP не должен «плавать» между запросами
+
+# --- Запасные uuid ---
+# DEDUPE_BY_SETTINGS оставляет из группы «тот же host:port и настройки, другой uuid» один конфиг. Если его uuid
+# просрочен / отозван (в публичных подписках так часто), живой сервер терялся целиком. Теперь для каждого
+# упавшего конфига пробуется один запасной uuid того же сервера (отдельным коротким проходом).
+SIBLING_RETRY = True
+SIBLING_MAX = 150           # максимум запасных за запуск
+SIBLING_BUDGET_FRAC = 0.45  # после этой доли TIME_BUDGET_MIN запасных не пробуем
+
+# --- Защита подписки от «плохого» запуска ---
+# Если новый результат заметно меньше ожидаемого (например, лёг DNS / источники / раннер), файл НЕ перезаписывается:
+# старая рабочая подписка лучше пустой. Порог: новых конфигов < MIN_PUBLISH_RATIO × min(было, закреплённых + TARGET_COUNT).
+# 0 = выключить (переменная окружения MIN_PUBLISH_RATIO=0). Файл пишется атомарно (временный файл + замена).
+MIN_PUBLISH_RATIO = float(os.environ.get("MIN_PUBLISH_RATIO", "0.4"))
 
 # --- Cloudflare trace: выходной IP + страна ПРЯМО через прокси (без лимитов гео-сервисов) ---
 USE_CF_TRACE = True
@@ -586,6 +634,8 @@ _fail = Counter()           # причина отказа -> сколько ко
 _soft = Counter()           # мягкие замечания у прошедших проверку (не отсев)
 _src_of = defaultdict(list) # ключ конфига -> источники, где он встретился (для эмодзи-меток)
 _ru_ms = {}                 # host:port -> средний пинг с российских узлов (мс)
+_siblings = defaultdict(list)   # settings_key -> запасные конфиги (те же настройки, другой uuid/пароль)
+_infra_failed = set()       # конфиги, упавшие из-за перегрузки раннера (не вина сервера — в историю не пишем)
 _rescued = set()            # конфиги, недоступные из США, но доступные с российских узлов
 _T0 = time.monotonic()
 
@@ -1361,6 +1411,13 @@ async def cheburcheck_filter(configs):
 # ПОСТРОЕНИЕ XRAY-КОНФИГА ИЗ URI
 # ============================================================
 
+def _allow_insecure(value):
+    """allowInsecure для tlsSettings: из ссылки; при TLS_STRICT=0 — всегда True (старое поведение)."""
+    if not TLS_STRICT:
+        return True
+    return str(value or "0").strip().lower() in ("1", "true", "yes")
+
+
 def build_stream_settings(params, default_host, default_security="none"):
     network = (first(params, "type", "network", "net") or "tcp").lower()
     # "raw" (так называет клиент) = обычный tcp; "splithttp" = старое имя xhttp
@@ -1417,8 +1474,9 @@ def build_stream_settings(params, default_host, default_security="none"):
         }
     elif security == "tls":
         tls = {
-            "serverName": first(params, "sni", "servername") or default_host,
-            "allowInsecure": True,
+            # как в клиентах: нет sni -> host (CDN / ws), иначе адрес сервера
+            "serverName": first(params, "sni", "servername") or first(params, "host") or default_host,
+            "allowInsecure": _allow_insecure(first(params, "allowinsecure", "insecure")),
             "fingerprint": first(params, "fp", "fingerprint") or "chrome",
         }
         alpn = first(params, "alpn")
@@ -1559,7 +1617,7 @@ def parse_vmess(line):
         if str(obj.get("tls", "")).lower() == "tls":
             tls = {
                 "serverName": obj.get("sni") or obj.get("host") or host,
-                "allowInsecure": True,
+                "allowInsecure": _allow_insecure(obj.get("allowInsecure") or obj.get("allowinsecure") or obj.get("insecure")),
             }
             alpn = obj.get("alpn")
             if alpn:
@@ -1637,6 +1695,15 @@ def build_core_config(line, port):
 
 _port_counter = itertools.count(BASE_LOCAL_PORT)
 _port_pool = asyncio.Queue()
+
+
+def _proxy_connector(url, **kw):
+    """SOCKS-коннектор с УДАЛЁННЫМ разрешением имён (rdns): домены резолвит сервер, а не раннер —
+    иначе проверка идёт по «чужому» DNS и не совпадает с клиентом."""
+    try:
+        return aiohttp_socks.ProxyConnector.from_url(url, rdns=True, **kw)
+    except TypeError:                              # старая версия aiohttp_socks без rdns в from_url
+        return aiohttp_socks.ProxyConnector.from_url(url, **kw)
 
 
 def init_port_pool(n):
@@ -2050,7 +2117,7 @@ async def _tunnel_gate(proxy):
     attempts = 2 if QUICK_RETRY else 1
     for attempt in range(attempts):
         try:
-            connector = aiohttp_socks.ProxyConnector.from_url(proxy)
+            connector = _proxy_connector(proxy)
             async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
                 res = await asyncio.gather(
                     *(_fetch_ok(session, u, timeout=QUICK_TIMEOUT) for u in QUICK_URLS),
@@ -2101,7 +2168,7 @@ async def _probe(line, port):
         return _reject("нестабильный пинг (джиттер)")
 
     exit_ip = None
-    connector_b = aiohttp_socks.ProxyConnector.from_url(proxy)
+    connector_b = _proxy_connector(proxy)
     async with aiohttp.ClientSession(connector=connector_b, timeout=timeout) as session:
         echo_ip, tr, blocked_ok, yt_ok = await asyncio.gather(
             fetch_ip(session, XRAY_TEST_TIMEOUT),
@@ -2133,7 +2200,7 @@ async def _probe(line, port):
 
     # параллельный залп на НОВЫХ соединениях + отдача (скорость скачивания — отдельный этап speed_stage)
     up_ms = None
-    conn2 = aiohttp_socks.ProxyConnector.from_url(proxy, force_close=True)
+    conn2 = _proxy_connector(proxy, force_close=True)
     async with aiohttp.ClientSession(connector=conn2, timeout=timeout) as s2:
         if DEEP_CHECK:                                  # обрыв после ~16 КБ: мелкие запросы его не видят
             why = await check_deep(s2)
@@ -2192,6 +2259,7 @@ async def real_check(line):
         why = _core_fail.pop(line, "crash")
         if why == "crash":
             return _reject("ядро упало на старте (битый конфиг / параметр не поддерживается)")
+        _infra_failed.add(line)                    # вина раннера, а не сервера — health.json не трогаем
         return _reject("ядро: порт не открылся за таймаут (перегрузка раннера)")
     except Exception:
         return _reject("прочая ошибка")
@@ -2208,14 +2276,14 @@ async def light_check(line):
             if gate is None:
                 return None
             if CONFIRM_YOUTUBE and YOUTUBE_CHECK:
-                conn_y = aiohttp_socks.ProxyConnector.from_url(proxy)
+                conn_y = _proxy_connector(proxy)
                 async with aiohttp.ClientSession(connector=conn_y,
                                                  timeout=aiohttp.ClientTimeout(total=XRAY_TEST_TIMEOUT)) as sess_y:
                     if not await check_youtube(sess_y):
                         _reject("подтверждение: YouTube не открылся")
                         return None
             if DEEP_CHECK and DEEP_CONFIRM:
-                conn = aiohttp_socks.ProxyConnector.from_url(proxy, force_close=True)
+                conn = _proxy_connector(proxy, force_close=True)
                 async with aiohttp.ClientSession(connector=conn) as sess:
                     why = await check_deep(sess)
                 if why:
@@ -2269,7 +2337,7 @@ async def speed_check(config):
         async with running_core(config) as port:
             if port is None:
                 return None
-            conn = aiohttp_socks.ProxyConnector.from_url(f"socks5://127.0.0.1:{port}", force_close=True)
+            conn = _proxy_connector(f"socks5://127.0.0.1:{port}", force_close=True)
             async with aiohttp.ClientSession(connector=conn) as sess:
                 best = None
                 for i in range(max(1, SPEED_ATTEMPTS)):
@@ -3386,8 +3454,14 @@ def json_to_links(raw):
 
 def short_name(url):
     """Короткое имя источника для лога (только домен)."""
-    name = urlparse(url).netloc or url
+    name = urlparse(_norm_url(url)).netloc or url
     return name if len(name) <= 28 else name[:27] + "…"
+
+
+def _norm_url(url):
+    """Источник без схемы (raw.githubusercontent.com/...) aiohttp не открывает — добавляем https://."""
+    u = url.strip()
+    return u if "://" in u else "https://" + u
 
 
 async def fetch_source(session, url):
@@ -3396,7 +3470,7 @@ async def fetch_source(session, url):
     for attempt in range(FETCH_RETRIES):
         ssl_opt = False if attempt == FETCH_RETRIES - 1 else None
         try:
-            async with session.get(url, headers=build_fetch_headers(attempt), timeout=timeout,
+            async with session.get(_norm_url(url), headers=build_fetch_headers(attempt), timeout=timeout,
                                    allow_redirects=True, ssl=ssl_opt) as response:
                 response.raise_for_status()
                 raw = await response.text(errors="ignore")
@@ -3834,6 +3908,28 @@ async def select_best(session, items):
     return result
 
 
+def _atomic_write(path, text):
+    """Пишет файл целиком или не пишет вовсе (временный файл рядом + замена)."""
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _publish_regression(new_n, expected_n):
+    """Строка-причина, если новый результат подозрительно мал по сравнению со старым файлом; иначе ''."""
+    if not MIN_PUBLISH_RATIO:
+        return ""
+    try:
+        old = OUTPUT_FILE.read_text(encoding="utf-8")
+    except Exception:
+        return ""                                   # старого файла нет — писать нечего сравнивать
+    old_n = sum(1 for ln in old.splitlines() if ln.strip().startswith(PROTOCOLS))
+    base = min(old_n, expected_n)
+    if old_n >= 10 and new_n < MIN_PUBLISH_RATIO * base:
+        return f"Новых конфигов {new_n} при ожидаемых ~{base} (было {old_n}) — похоже на сбой запуска."
+    return ""
+
+
 def interleave(a, b):
     """Чередует два списка: a1, b1, a2, b2, ... (чтобы hy2 не оказался
     в хвосте и не отрезался ранней остановкой)."""
@@ -3876,7 +3972,13 @@ async def main():
         # раннер в России? Тогда проверка ядром — настоящая «из РФ», check-host не нужен
         if RU_RUNNER == "auto":
             tr0 = await fetch_trace(session)
-            ON_RU = bool(tr0 and tr0[1] == "RU")
+            code0 = tr0[1] if tr0 else ""
+            if not code0 and _my_ip:                 # trace не ответил / без страны — по IP через гео-сервисы
+                try:
+                    code0 = (await geo_lookup(session, _my_ip))[0] or ""
+                except Exception:
+                    code0 = ""
+            ON_RU = code0 == "RU"
         else:
             ON_RU = bool(RU_RUNNER)
         if ON_RU:
@@ -3894,6 +3996,8 @@ async def main():
         # ---------- 1. скачиваем ВСЕ подписки ----------
         lte_task = asyncio.ensure_future(load_lte_lists(session))   # белые списки для 📶
         stage("Скачиваю подписки...")
+        for u in _expired_sources:
+            print(f"[i] Источник истёк ({SOURCE_EXPIRES.get(u)}) и пропущен: {mark_of(u)} {short_name(u)}")
         results = await asyncio.gather(*(fetch_source(session, u) for u in SOURCES),
                                        return_exceptions=True)
 
@@ -3936,6 +4040,7 @@ async def main():
                 sk = settings_key(c)
                 if sk in seen_settings:
                     same_settings += 1      # те же настройки, другой uuid/пароль
+                    _siblings[sk].append(c)  # запасной, если у первого uuid просрочен
                     continue
                 seen_settings.add(sk)
             unique.append(c)
@@ -4041,6 +4146,25 @@ async def main():
             if await ru_start(session):                    # check-host идёт параллельно с проверкой ядром
                 print(f"[i] Проверка «из РФ» идёт параллельно: узлы {', '.join(n.split('.')[0] for n in _ru_nodes)}")
         working, failed = await check_all(candidates, session)
+        if SIBLING_RETRY and failed and not over_budget(SIBLING_BUDGET_FRAC):
+            alts, seen_sk = [], set()
+            for c in failed:
+                if c in _infra_failed or c.startswith(HY2_SCHEMES):
+                    continue                       # не вина uuid / UDP: запасной не поможет
+                sk = settings_key(c)
+                if sk in seen_sk:
+                    continue
+                seen_sk.add(sk)
+                if _siblings.get(sk):
+                    alts.append(_siblings[sk].pop(0))
+                if len(alts) >= SIBLING_MAX:
+                    break
+            if alts:
+                print(f"[i] Запасные uuid: у {len(alts)} упавших серверов есть другой uuid с теми же настройками — проверяю")
+                w2, f2 = await check_all(alts, session)
+                working.extend(w2)
+                failed.extend(f2)
+                print(f"    запасных рабочих: {len(w2)} из {len(alts)}")
         if _core_errs:
             print("[i] Примеры ошибок ядра при старте:")
             for _k, _what, _msg in _core_errs:
@@ -4049,7 +4173,8 @@ async def main():
             count(c, True)
         for c in failed:
             count(c, False)
-            health_note(c, False)
+            if c not in _infra_failed:
+                health_note(c, False)
         hy2_ok = sum(1 for c, _ in working if c.startswith(HY2_SCHEMES))
         print(f"[✓] Рабочих: {len(working)} (из них hy2: {hy2_ok})")
 
@@ -4116,6 +4241,15 @@ async def main():
         best = mix_rescued(best, rescued, TARGET_COUNT, RU_RESCUE_QUOTA)
         print(f"[i] Беру лучших: {len(best)} (из них «только для РФ»: "
               f"{sum(1 for c, _ in best if c in _rescued)})")
+
+        if best and SOURCE_MARK_ENABLED:
+            by_src = Counter(source_of.get(dedupe_key(c)) for c, _ in best)
+            top = ", ".join(f"{mark_of(u)} {short_name(u)} — {n}" for u, n in by_src.most_common() if u)
+            print(f"[i] В подписку попало по источникам: {top}")
+            zero = [u for u in SOURCES if u not in by_src and u != CANDIDATES_URL]
+            if zero:
+                print("[i] Источники БЕЗ единого конфига в подписке (кандидаты на удаление): "
+                      + ", ".join(f"{mark_of(u)} {short_name(u)}" for u in zero))
 
         if not best:
             print("[x] После отбора рабочих не осталось.")
@@ -4200,12 +4334,17 @@ async def main():
     final_list = header + renamed
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_FILE.write_text("\n".join(final_list) + "\n", encoding="utf-8")
+    keep_old = _publish_regression(len(pinned_protos) + len(renamed), len(pinned_protos) + TARGET_COUNT)
+    if not keep_old:
+        _atomic_write(OUTPUT_FILE, "\n".join(final_list) + "\n")
 
     print()
     print_stage_times()
     print(f"[✓] Готово за {elapsed()}: {len(final_list)} (закр. {len(pinned)} + {len(renamed)})")
-    print(f"[✓] Файл: {OUTPUT_FILE}")
+    if keep_old:
+        print(f"[!] {keep_old} Старый {OUTPUT_FILE} оставлен как есть (MIN_PUBLISH_RATIO=0 — отключить защиту).")
+    else:
+        print(f"[✓] Файл: {OUTPUT_FILE}")
     ru_cache_save()
     health_save()
     if RU_CHECK and (_ch_calls or _ru_st.get("cached")):

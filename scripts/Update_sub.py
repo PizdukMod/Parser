@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # PizdukVPN «ЧС» ❄️ — сбор, проверка и публикация подписки (output/sub.txt)
-# Проверка (под РФ): TCP -> ядро (туннель, keep-alive, залп, выходной IP) -> YouTube (жёстко) ->
-# «глубокая» загрузка (ловит обрыв данных после ~16 КБ и троттлинг ТСПУ до единиц КБ/с) ->
+# Проверка (под РФ): TCP -> ядро (туннель, keep-alive, залп, выходной IP) -> YouTube (жёстко) + Telegram (мягко) ->
+# «глубокая» загрузка (ловит обрыв данных после ~16 КБ и троттлинг ТСПУ до единиц КБ/с; заодно даёт скорость
+# для ранжирования — быстрые выше, медленные ниже, без отдельного этапа замера) ->
 # замер скорости (отдельный этап; сейчас выключен: MIN_SPEED_MBPS = 0) -> check-host из РФ (мягко: калибровка, штрафы, предохранитель) ->
 # 2 повторных прогона с паузой (YouTube + глубокая загрузка + контроль «плывущего» пинга) -> история стабильности (output/health.json).
 # На российском раннере (авто-определение) check-host не нужен: всё проверяется напрямую из РФ.
@@ -355,6 +356,20 @@ DEEP_URLS_EXTRA = [            # запасные адреса: потоки б�
     "https://download.thinkbroadband.com/10MB.zip",
 ]
 
+# Скорость из глубокой загрузки: те же потоки, что ловят обрыв/троттлинг, заодно дают КБ/с — отдельный
+# этап замера не нужен. Быстрее = ниже балл (выше в списке); медленный не отсеивается, а уходит вниз.
+DEEP_SCORE_MS = 120.0          # добавка к баллу: DEEP_SCORE_MS / (МБ/с), не больше DEEP_SCORE_CAP_MS
+DEEP_SCORE_CAP_MS = 700.0
+DEEP_SLOW_KBPS = 250           # медленнее этого (медиана потоков) — «мягкое» замечание (штраф SOFT_PENALTY_MS не даём)
+
+# --- Telegram через туннель (мягко): в РФ его душат отдельно от YouTube ---
+TELEGRAM_CHECK = True
+TELEGRAM_URLS = (
+    "https://web.telegram.org/k/",
+    "https://t.me/telegram",
+)
+TELEGRAM_MIN_OK = 1            # сколько из TELEGRAM_URLS должны открыться
+
 # --- Риск-скоринг входа (когда раннер НЕ в РФ и настоящую блокировку не увидеть) ---
 # Данные: в реестре блокировок заметная доля IP у Hetzner / Contabo / OVH / DigitalOcean / Aeza, на части
 # сегментов МТС «зависают» ВСЕ Vultr / Hetzner / DO / Contabo / OVH. Это штраф к баллу (не отсев): такие
@@ -636,6 +651,8 @@ _exit_ip = {}               # config -> выходной IP
 _trace_loc = {}             # config -> страна выхода по Cloudflare trace
 _speed = {}                 # config -> скорость через туннель, МБ/с
 _gemini = {}                # config -> True, если Gemini открылся хотя бы в одном прогоне
+_deep_kbps = {}             # config -> медиана скорости потоков глубокой загрузки, КБ/с
+_deep_pen0 = {}             # config -> штраф за скорость, уже вошедший в первый балл (чтобы не считать дважды)
 _fail = Counter()           # причина отказа -> сколько конфигов
 _soft = Counter()           # мягкие замечания у прошедших проверку (не отсев)
 _src_of = defaultdict(list) # ключ конфига -> источники, где он встретился (для эмодзи-меток)
@@ -2085,14 +2102,14 @@ async def _deep_stream(session, url):
             last = now
             got += len(chunk)
             if got >= DEEP_BYTES:
-                return got
+                return got / 1024 / max(now - t0, 0.05)      # КБ/с по всему потоку
             if DEEP_MIN_KBPS and now - t0 >= DEEP_RATE_AFTER and got / 1024 / (now - t0) < DEEP_MIN_KBPS:
                 raise _Throttled(f"{got / 1024 / (now - t0):.0f} КБ/с")
     raise ValueError(f"ответ короче {DEEP_BYTES} байт ({got})")
 
 
 async def check_deep(session):
-    """None — глубокая загрузка прошла; иначе строка-причина отказа.
+    """-> (None, КБ/с) если глубокая загрузка прошла; иначе (строка-причина, 0.0).
     Сессия должна быть на новых соединениях (force_close=True)."""
     reason = "глубокая загрузка не прошла"
     for attempt in range(1 + DEEP_RETRIES):
@@ -2100,9 +2117,9 @@ async def check_deep(session):
         shift = attempt * DEEP_STREAMS             # повтор идёт на других адресах — один плохой URL не виноват
         urls = [pool[(shift + i) % len(pool)] for i in range(DEEP_STREAMS)]
         res = await asyncio.gather(*(_deep_stream(session, u) for u in urls), return_exceptions=True)
-        ok = sum(not isinstance(r, Exception) for r in res)
-        if ok >= DEEP_MIN_OK:
-            return None
+        rates = [r for r in res if not isinstance(r, Exception)]
+        if len(rates) >= DEEP_MIN_OK:
+            return None, statistics.median(rates)
         errs = [r for r in res if isinstance(r, Exception)]
         if errs and all(isinstance(e, _Throttled) for e in errs):
             reason = "троттлинг: поток душится / идёт рывками (признак ТСПУ)"
@@ -2110,11 +2127,34 @@ async def check_deep(session):
                                          aiohttp.ServerDisconnectedError, ConnectionResetError, _Throttled))
                           for e in errs):
             reason = "обрыв данных после ~16 КБ (зависание потока — блокировка ТСПУ)"
-        if ok == 0:
-            return reason                 # ни один поток не дошёл — повтор бесполезен
+        if not rates:
+            return reason, 0.0            # ни один поток не дошёл — повтор бесполезен
         if attempt < DEEP_RETRIES:
             await asyncio.sleep(0.5)
-    return reason
+    return reason, 0.0
+
+
+def deep_penalty(config):
+    """Добавка к баллу за скорость глубокой загрузки (0, если не мерили)."""
+    k = _deep_kbps.get(config)
+    if not k:
+        return 0.0
+    return min(DEEP_SCORE_CAP_MS, DEEP_SCORE_MS / max(k / 1000.0, 0.05))
+
+
+async def _telegram_ok(session):
+    """Telegram (веб-клиент или t.me) открывается через туннель и отдаёт не заглушку."""
+    async def one(url):
+        async with session.get(url, headers=YT_HEADERS, allow_redirects=True,
+                               timeout=aiohttp.ClientTimeout(total=10)) as resp:
+            if resp.status >= 400:
+                raise ValueError(f"status {resp.status}")
+            body = await resp.content.read(4096)
+        if b"telegram" not in body.lower():
+            raise ValueError("не Telegram (заглушка)")
+        return True
+    res = await asyncio.gather(*(one(u) for u in TELEGRAM_URLS), return_exceptions=True)
+    return sum(not isinstance(r, Exception) for r in res)
 
 
 async def _tunnel_gate(proxy):
@@ -2176,11 +2216,12 @@ async def _probe(line, port):
     exit_ip = None
     connector_b = _proxy_connector(proxy)
     async with aiohttp.ClientSession(connector=connector_b, timeout=timeout) as session:
-        echo_ip, tr, blocked_ok, yt_ok = await asyncio.gather(
+        echo_ip, tr, blocked_ok, yt_ok, tg_ok = await asyncio.gather(
             fetch_ip(session, XRAY_TEST_TIMEOUT),
             fetch_trace(session, XRAY_TEST_TIMEOUT) if USE_CF_TRACE else _noop(),
             _blocked_count(session) if (BLOCKED_URLS and MIN_BLOCKED_OK) else _noop(MIN_BLOCKED_OK),
             check_youtube(session) if YOUTUBE_CHECK else _noop(True),
+            _telegram_ok(session) if TELEGRAM_CHECK else _noop(TELEGRAM_MIN_OK),
         )
         t_ip, t_loc = tr if tr else (None, "")
 
@@ -2203,15 +2244,20 @@ async def _probe(line, port):
 
         if blocked_ok < MIN_BLOCKED_OK and bad("заблокированные сайты недоступны"):
             return _reject("заблокированные сайты недоступны")
+        if TELEGRAM_CHECK and tg_ok < TELEGRAM_MIN_OK and bad("Telegram не открывается"):
+            return _reject("Telegram не открывается")
 
     # параллельный залп на НОВЫХ соединениях + отдача (скорость скачивания — отдельный этап speed_stage)
     up_ms = None
     conn2 = _proxy_connector(proxy, force_close=True)
     async with aiohttp.ClientSession(connector=conn2, timeout=timeout) as s2:
         if DEEP_CHECK:                                  # обрыв после ~16 КБ: мелкие запросы его не видят
-            why = await check_deep(s2)
+            why, kbps = await check_deep(s2)
             if why:
                 return _reject(why)
+            _deep_kbps[line] = kbps
+            if DEEP_SLOW_KBPS and kbps < DEEP_SLOW_KBPS:
+                _soft["медленная загрузка (< DEEP_SLOW_KBPS, только ниже в списке)"] += 1
 
         urls = [TEST_URLS[i % len(TEST_URLS)] for i in range(BURST_PARALLEL)]
         res = await asyncio.gather(*(_fetch_ok(s2, u) for u in urls), return_exceptions=True)
@@ -2246,8 +2292,9 @@ async def _probe(line, port):
         if GEMINI_CHECK:
             _gemini[line] = _gemini.get(line, False) or bool(gem)
 
+    _deep_pen0[line] = deep_penalty(line)
     return (statistics.median(warm) + (up_ms or 0) * SPEED_WEIGHT
-            + SOFT_PENALTY_MS * len(soft))
+            + SOFT_PENALTY_MS * len(soft) + _deep_pen0[line])
 
 
 async def real_check(line):
@@ -2291,10 +2338,12 @@ async def light_check(line):
             if DEEP_CHECK and DEEP_CONFIRM:
                 conn = _proxy_connector(proxy, force_close=True)
                 async with aiohttp.ClientSession(connector=conn) as sess:
-                    why = await check_deep(sess)
+                    why, kbps = await check_deep(sess)
                 if why:
                     _reject("подтверждение: " + why)
                     return None
+                if kbps and kbps < _deep_kbps.get(line, kbps):
+                    _deep_kbps[line] = kbps          # в баллу — худшая из скоростей (честнее «лучшего раза»)
         _cold, warm, _fails = gate
         return statistics.median(warm) if warm else None
     except Exception:
@@ -3805,7 +3854,7 @@ async def select_best(session, items):
     async def confirm_ok(config, first_score):
         if not CONFIRM_BEST:
             return first_score
-        scores = [first_score]
+        scores = [first_score - _deep_pen0.get(config, 0.0)]
         for i in range(CONFIRM_RUNS):
             if i:
                 await asyncio.sleep(CONFIRM_PAUSE)   # пауза вне семафора — слот не занят
@@ -3824,7 +3873,7 @@ async def select_best(session, items):
                 return None
             scores.append(latency)
         health_note(config, True)
-        return sum(scores) / len(scores) + speed_penalty(config)
+        return sum(scores) / len(scores) + speed_penalty(config) + deep_penalty(config)
 
     async def one(config, score):
         ru, avg = await asyncio.gather(ru_ok(config), confirm_ok(config, score))
@@ -4245,6 +4294,10 @@ async def main():
             rescued.sort(key=lambda x: x[1])
             rescued = await dedupe_by_ip(rescued, taken | _endpoints(c for c, _ in best))
         best = mix_rescued(best, rescued, TARGET_COUNT, RU_RESCUE_QUOTA)
+        speeds = sorted(_deep_kbps[c] for c, _ in best if c in _deep_kbps)
+        if speeds:
+            print(f"[i] Скорость загрузки через туннель у отобранных (КБ/с): медиана {statistics.median(speeds):.0f}, "
+                  f"худший {speeds[0]:.0f}, лучший {speeds[-1]:.0f}")
         print(f"[i] Беру лучших: {len(best)} (из них «только для РФ»: "
               f"{sum(1 for c, _ in best if c in _rescued)})")
 

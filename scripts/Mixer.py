@@ -54,7 +54,7 @@ SOURCES = [
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09", #популярен
     "https://hub.mos.ru/onyx/kuertov-sub/-/raw/main/blacklist.txt",
     # Из чс
-    "raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
+    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
     "https://pieprojectlab.s.gy/PieProjectFastMain",
     "https://wild-dawn-402dakbiyfreevpn.ogonek.workers.dev/sub/app/2c051a2c-4008-4117-b1d4-e94ac3e1cf66",

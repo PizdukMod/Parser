@@ -41,16 +41,13 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 # ============================================================
 
 SOURCES = [
-    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
+    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2PeUWfpWpdOUvOeNWrBgAX98qiT06gURdNejXhujIa0P",
+    "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
+    "https://whitelist-free-zloy201107.apruxdomain.online/BS.txt",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
-    "https://pieprojectlab.s.gy/PieProjectFastMain",
     "https://wild-dawn-402dakbiyfreevpn.ogonek.workers.dev/sub/app/2c051a2c-4008-4117-b1d4-e94ac3e1cf66",
     "https://freevpn.happcluchi.workers.dev",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
-    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
-    "https://mirror.gidroksi.fun/msub/ModulVPN",
-    "https://app.veda.beer/prairieuhnt",
-    "https://sub.vlessfo.ru/vlessforu/working_configs.txt", #vlessforu
     "https://raw.githubusercontent.com/4harbediayartem-cmd/CEZMEGA/refs/heads/main/%D0%A6%D0%B5%D0%B7%D0%B0%D1%80%D1%8C%20%D0%9B%D1%83%D1%87%D1%88%D0%B8%D0%B9%20%D0%B1%D1%8B%D1%81%D1%82%D1%80%D1%8B%D0%B9%20%D0%B2%D0%BF%D0%BD",
     "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
     "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
@@ -59,8 +56,6 @@ SOURCES = [
     "https://gidroksi.fun/free",
     "https://tshbotpopup.ru/subscriptions/04920673-035c-410d-94e4-5b1469d3fb6f.txt",
     "https://github.com/theakres/VPN/raw/main/all", #akres
-    #13 декабря удалить нижнюю подписку
-    "https://p.kfwl.lol/https://user.horoshi.icu/ohqrTv9W6b5EEMHMg4JNr6wR",
 ]
 
 # Источники с датой окончания: начиная с этой даты (включительно) источник пропускается САМ, список SOURCES
@@ -68,7 +63,6 @@ SOURCES = [
 # Пустой словарь = отключить. Формат даты: ГГГГ-ММ-ДД.
 SOURCE_EXPIRES = {
     # "url":"2027-01-10",
-    "https://p.kfwl.lol/https://user.horoshi.icu/ohqrTv9W6b5EEMHMg4JNr6wR": "2026-12-13",   # «13 декабря удалить нижнюю подписку»
 }
 ALL_SOURCES = list(SOURCES)
 

@@ -4,7 +4,10 @@
 # «глубокая» загрузка (ловит обрыв данных после ~16 КБ и троттлинг ТСПУ до единиц КБ/с; заодно даёт скорость
 # для ранжирования — быстрые выше, медленные ниже, без отдельного этапа замера) ->
 # замер скорости (отдельный этап; сейчас выключен: MIN_SPEED_MBPS = 0) -> check-host из РФ (мягко: калибровка, штрафы, предохранитель) ->
-# 2 повторных прогона с паузой (YouTube + глубокая загрузка + контроль «плывущего» пинга) -> история стабильности (output/health.json).
+# 2 повторных прогона с паузой (YouTube + глубокая загрузка + контроль «плывущего» пинга; в последнем — «длинный поток» ~6 с:
+# ловит периодические обрывы и душение, которые короткие запросы не видят) -> история стабильности (output/health.json).
+# До проверки: фильтр мусорных адресов (локальные IP / служебные имена / битые порты). На раннере в РФ проверка строже
+# (Telegram и «длинный поток» — жёстко, без мягкого прощения), потому что там блокировки видны по-настоящему.
 # На российском раннере (авто-определение) check-host не нужен: всё проверяется напрямую из РФ.
 # Лимиты: check-host идёт ТОЛЬКО по лучшим после dedupe (RU_PREFETCH=0), ~4 запроса на проверку, бюджет запросов,
 # стоп новых проверок по времени (RU_TIME_FRAC) и кэш вердиктов между запусками (RU_CACHE_FILE).
@@ -574,6 +577,35 @@ HEALTH_STABLE_BONUS_MS = 150
 CONFIRM_SPARE = 10         # сколько лишних кандидатов брать с запасом на выбывших
 CONFIRM_CONCURRENCY = 25   # (было 5)
 
+# --- «Длинный поток» (последний подтверждающий прогон) ---
+# Короткие запросы и даже 200 КБ глубокой загрузки проходят за доли секунды. Дроссель ТСПУ / перегруженный сервер / NAT,
+# рвущий соединение через несколько секунд, проявляются только на ДЛИННОЙ загрузке: в клиенте это «видео крутится и встаёт».
+# Одна загрузка ~SUSTAIN_SECONDS сек на новом соединении: пауза посреди потока > SUSTAIN_MAX_GAP или средняя скорость
+# ниже SUSTAIN_MIN_KBPS = отсев. Достаточно, чтобы выдержал ХОТЯ БЫ ОДИН из SUSTAIN_TRIES адресов (один URL может быть
+# просто медленным сам по себе). SUSTAIN_CHECK=0 в переменных окружения — отключить.
+SUSTAIN_CHECK = os.environ.get("SUSTAIN_CHECK", "1").strip() != "0"
+SUSTAIN_SECONDS = 6.0
+SUSTAIN_MAX_GAP = 2.5          # сек без данных посреди потока
+SUSTAIN_MIN_KBPS = 150         # средняя скорость одного потока, КБ/с
+SUSTAIN_MIN_BYTES = 1_000_000  # файл кончился раньше времени: хватит, если пришло столько и скорость в норме
+SUSTAIN_TRIES = 2              # сколько разных адресов пробовать, пока один не пройдёт
+SUSTAIN_URLS = [
+    "https://speed.cloudflare.com/__down?bytes=25000000",
+    "https://speedtest.tele2.net/10MB.zip",
+    "https://download.thinkbroadband.com/10MB.zip",
+    "https://cachefly.cachefly.net/10mb.test",
+]
+
+# --- Фильтр мусорных адресов (до проверки, без сети) ---
+# В публичных подписках встречаются 127.0.0.1 / 0.0.0.0 / 192.168.x.x / 100.64.x.x, «example.com», имена без точки,
+# порты 0 и >65535. Клиенту они недоступны по определению — не тратим на них ядро.
+BOGON_FILTER = True
+
+# --- Строгий режим на раннере в РФ ---
+# С российского IP все проверки реальные (видны ТСПУ, замедление, блокировки по IP), поэтому ничего не прощаем:
+# Telegram — жёстко, «мягких» провалов 0, «длинный поток» тоже жёсткий. STRICT_ON_RU=0 — как в режиме США.
+STRICT_ON_RU = os.environ.get("STRICT_ON_RU", "1").strip() != "0"
+
 # --- Метка 📶: конфиг подходит под белые списки мобильного интернета РФ ---
 # Определить реальный тип сети (LTE/Wi-Fi) проверкой нельзя, поэтому метка ставится
 # по признаку «белого списка»: SNI/host — из домена списка, либо IP сервера — из списка IP.
@@ -645,6 +677,7 @@ _trace_loc = {}             # config -> страна выхода по Cloudflar
 _speed = {}                 # config -> скорость через туннель, МБ/с
 _gemini = {}                # config -> True, если Gemini открылся хотя бы в одном прогоне
 _deep_kbps = {}             # config -> медиана скорости потоков глубокой загрузки, КБ/с
+_sustain_kbps = {}          # config -> скорость «длинного потока», КБ/с
 _deep_pen0 = {}             # config -> штраф за скорость, уже вошедший в первый балл (чтобы не считать дважды)
 _fail = Counter()           # причина отказа -> сколько конфигов
 _soft = Counter()           # мягкие замечания у прошедших проверку (не отсев)
@@ -2135,6 +2168,87 @@ def deep_penalty(config):
     return min(DEEP_SCORE_CAP_MS, DEEP_SCORE_MS / max(k / 1000.0, 0.05))
 
 
+_BOGON_NAME_RE = re.compile(
+    r"(^|\.)(localhost|local|localdomain|internal|invalid|test|lan|home|corp|example)$"
+    r"|(^|\.)example\.(com|org|net)$", re.I)
+
+
+def bogon_reject(line):
+    """Причина отказа или None. Адрес, который клиенту недоступен по определению (без сети)."""
+    hp = get_host_port(line)
+    if not hp:
+        return None                                  # разбор адреса — дело парсера, не этого фильтра
+    host, port = str(hp[0]).strip().strip("[]").lower(), hp[1]
+    try:
+        port = int(port)
+    except (TypeError, ValueError):
+        return "некорректный порт"
+    if not 1 <= port <= 65535:
+        return "некорректный порт"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        if "." not in host or _BOGON_NAME_RE.search(host):
+            return "служебное имя хоста (localhost / example / .local и т.п.)"
+        return None
+    if not ip.is_global or ip.is_multicast:
+        return "локальный / служебный IP (клиенту недоступен)"
+    return None
+
+
+async def _sustain_once(session, url):
+    """Одна длинная загрузка. -> КБ/с. _Throttled — поток душится / рвётся (вердикт против конфига).
+    ValueError — адрес сам по себе не годится (не 200, короткий файл): это не вина конфига, пробуем другой."""
+    timeout = aiohttp.ClientTimeout(total=SUSTAIN_SECONDS + 8, sock_connect=8, sock_read=SUSTAIN_MAX_GAP + 1.5)
+    headers = {"Accept-Encoding": "identity", "Cache-Control": "no-cache", "User-Agent": YT_HEADERS["User-Agent"]}
+    got = 0
+    async with session.get(url, headers=headers, timeout=timeout) as resp:
+        if resp.status != 200:
+            raise ValueError(f"status {resp.status}")
+        if (resp.headers.get("Content-Encoding") or "identity").lower() != "identity":
+            raise ValueError("сжатый ответ")
+        t0 = last = time.monotonic()                  # отсчёт — после заголовков, рукопожатие в скорость не входит
+        try:
+            async for chunk in resp.content.iter_chunked(16 * 1024):
+                now = time.monotonic()
+                if now - last > SUSTAIN_MAX_GAP:
+                    raise _Throttled(f"пауза {now - last:.1f} с в длинном потоке")
+                last = now
+                got += len(chunk)
+                if now - t0 >= SUSTAIN_SECONDS:
+                    break
+        except (asyncio.TimeoutError, aiohttp.ClientPayloadError, aiohttp.ServerDisconnectedError,
+                ConnectionResetError) as e:
+            raise _Throttled(f"обрыв длинного потока ({type(e).__name__})")
+    dur = max(time.monotonic() - t0, 0.05)
+    kbps = got / 1024 / dur
+    if dur < SUSTAIN_SECONDS * 0.8 and got < SUSTAIN_MIN_BYTES:
+        raise ValueError(f"файл кончился раньше времени ({got} байт)")     # адрес мал — вердикта нет
+    if kbps < SUSTAIN_MIN_KBPS:
+        raise _Throttled(f"{kbps:.0f} КБ/с в длинном потоке")
+    return kbps
+
+
+async def check_sustain(session):
+    """-> (None, КБ/с) если хотя бы один адрес из SUSTAIN_TRIES выдержал длинную загрузку; иначе (причина, 0.0).
+    Сессия — на новых соединениях (force_close=True)."""
+    reason, tried, i = "длинный поток: нет данных", 0, 0
+    while tried < SUSTAIN_TRIES and i < len(SUSTAIN_URLS):
+        url = SUSTAIN_URLS[i]
+        i += 1
+        try:
+            return None, await _sustain_once(session, url)
+        except _Throttled:
+            reason = "длинный поток душится / рвётся (признак ТСПУ или перегруженного сервера)"
+            tried += 1
+        except ValueError:
+            continue                                 # сам адрес не подошёл — не считаем попыткой
+        except Exception:
+            reason = "длинный поток: соединение оборвалось"
+            tried += 1
+    return reason, 0.0
+
+
 async def _telegram_ok(session):
     """Telegram (веб-клиент или t.me) открывается через туннель и отдаёт не заглушку."""
     async def one(url):
@@ -2311,7 +2425,7 @@ async def real_check(line):
         return _reject("прочая ошибка")
 
 
-async def light_check(line):
+async def light_check(line, sustain=False):
     """Лёгкий повторный прогон (для подтверждения): быстрый шлюз + тёплые запросы + глубокая загрузка. -> мс или None."""
     try:
         async with running_core(line) as port:
@@ -2337,6 +2451,14 @@ async def light_check(line):
                     return None
                 if kbps and kbps < _deep_kbps.get(line, kbps):
                     _deep_kbps[line] = kbps          # в баллу — худшая из скоростей (честнее «лучшего раза»)
+            if sustain and SUSTAIN_CHECK:
+                conn_s = _proxy_connector(proxy, force_close=True)
+                async with aiohttp.ClientSession(connector=conn_s) as sess_s:
+                    why, kbps_s = await check_sustain(sess_s)
+                if why:
+                    _reject("подтверждение: " + why)
+                    return None
+                _sustain_kbps[line] = kbps_s
         _cold, warm, _fails = gate
         return statistics.median(warm) if warm else None
     except Exception:
@@ -3853,7 +3975,7 @@ async def select_best(session, items):
                 await asyncio.sleep(CONFIRM_PAUSE)   # пауза вне семафора — слот не занят
             async with cf_sem:
                 try:
-                    latency = await light_check(config)
+                    latency = await light_check(config, sustain=(i == CONFIRM_RUNS - 1))   # «длинный поток» — в последнем прогоне
                 except Exception:
                     latency = None
             if latency is None or latency > MAX_PING_MS:
@@ -3989,7 +4111,7 @@ def interleave(a, b):
 # ============================================================
 
 async def main():
-    global _my_ip, RU_CHECK, RU_RESCUE, ON_RU, _ru_nodes, MAX_HY2
+    global _my_ip, RU_CHECK, RU_RESCUE, ON_RU, _ru_nodes, MAX_HY2, HARD_REASONS, SOFT_FAIL_LIMIT
 
     try:  # вывод сразу, без буфера (важно для CI) и в UTF-8 (эмодзи в логе)
         sys.stdout.reconfigure(line_buffering=True, encoding="utf-8", errors="replace")
@@ -4033,6 +4155,10 @@ async def main():
             RU_CHECK = False
             RU_RESCUE = False
             print("[i] 🇷🇺 Раннер в РФ: проверка YouTube и скорости — реальная «из РФ» (check-host не нужен)")
+            if STRICT_ON_RU:
+                HARD_REASONS = tuple(HARD_REASONS) + ("Telegram не открывается", "нестабильный пинг (джиттер)")
+                SOFT_FAIL_LIMIT = 0
+                print("[i] Строгий режим (раннер в РФ): Telegram и стабильность — жёстко, мягкого прощения нет")
         else:
             print("[i] Раннер не в РФ: YouTube и скорость мерятся из-за границы, доступность из РФ — по check-host "
                   "(для полной уверенности запускай с российского раннера)")
@@ -4129,6 +4255,19 @@ async def main():
                 kept.append(c)
             unique = kept
             print(f"[i] Статический фильтр РФ: убрано {n_static}; осталось {len(unique)}")
+
+        if BOGON_FILTER:
+            kept, n_bogon = [], 0
+            for c in unique:
+                why = bogon_reject(c)
+                if why:
+                    n_bogon += 1
+                    _reject(why)
+                    continue
+                kept.append(c)
+            unique = kept
+            if n_bogon:
+                print(f"[i] Мусорные адреса (локальные IP / служебные имена / битые порты): убрано {n_bogon}; осталось {len(unique)}")
 
         # что проверяем: vless/vmess/trojan/ss через xray, hy2 через sing-box
         xray_cands = [c for c in unique if c.startswith(XRAY_SUPPORTED)]
@@ -4291,6 +4430,10 @@ async def main():
         if speeds:
             print(f"[i] Скорость загрузки через туннель у отобранных (КБ/с): медиана {statistics.median(speeds):.0f}, "
                   f"худший {speeds[0]:.0f}, лучший {speeds[-1]:.0f}")
+        sus = sorted(_sustain_kbps[c] for c, _ in best if c in _sustain_kbps)
+        if sus:
+            print(f"[i] Длинный поток (~{SUSTAIN_SECONDS:g} с) у отобранных, КБ/с: медиана {statistics.median(sus):.0f}, "
+                  f"худший {sus[0]:.0f}, лучший {sus[-1]:.0f}")
         print(f"[i] Беру лучших: {len(best)} (из них «только для РФ»: "
               f"{sum(1 for c, _ in best if c in _rescued)})")
 

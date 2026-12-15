@@ -53,6 +53,7 @@ SOURCES = [
     "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
     "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/spare",
     "https://bit.ly/4AoghTE",
+    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
     "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
     "https://pieprojectlab.s.gy/PieProjectFastMain",
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09",

@@ -31,49 +31,53 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 # ============================================================
 
 SOURCES = [
+    # старые конфиги проверенные тут
+    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/Mixer",
     # РКП
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl",
     "https://hub.mos.ru/kfwl/auto/raw/main/fullbl",
     "https://hub.mos.ru/kfwl/auto/-/raw/main/wl",
     "https://hub.mos.ru/kfwl/sub/raw/main/sub.txt",
+    "https://raw.githubusercontent.com/Buffetbarko/Universal-Proxy-Config-Parser-/main/blacklist_vpn.txt",
+    "https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt",
     # Слитые
-    "https://mifa.world/lightning",   # MIFA: реальная ссылка берётся из поста t.me/mifa_world/42161 (см. resolve_mifa)
-    "https://p.kfwl.lol/h=FreeUlitka/https://vitalvpn.site/sub/97c27fbe4b3533b0fb54b862", #29 дек.
-    # kakao vpn
-    "https://cacaolink.xyz/s/e4ULrk7AkbmP1_T3pMxKfA",
-    "https://onnclenk.com/s/UvyCA93cAEsKf3AqmpgZNQ",
-    "https://cacaolink.xyz/s/VRBVhWbPj771Z2OCZ4dPGA",
-    "https://kkoconnect.net/s/bcQjd1B1m1ejRvKzzkRTeg",
+    "https://hhhhh.apruxdomain.lol:29464/wF1wCqz2PQx3/GXktFT3qryRw5UECo22UEqQX", #до 22 декабря или раньше сдохнет
+    "https://mifa.world/proton",   # MIFA: реальная ссылка берётся из поста t.me/mifa_world/42161 (см. resolve_mifa)
     # плохие (много не рабочих или просто плохие)
+    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
+    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
+    "https://wild-dawn-402dakbiyfreevpn.ogonek.workers.dev/sub/app/2c051a2c-4008-4117-b1d4-e94ac3e1cf66",
     "https://clck.ru/3VbV3Z", #vsem +- норм
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09/wl", #популярный
     "https://bit.ly/SubMain", #много не рабочих
     "https://freetg-sub-main.layero.app/subs/wl.txt",
-    "https://codeberg.org/telegram-alt_vpn_obxod/obxod_white-black_list/raw/branch/main/subs.txt",
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09", #популярен
     "https://hub.mos.ru/onyx/kuertov-sub/-/raw/main/blacklist.txt",
-    # Из чс
-    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
-    "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
-    "https://pieprojectlab.s.gy/PieProjectFastMain",
-    "https://wild-dawn-402dakbiyfreevpn.ogonek.workers.dev/sub/app/2c051a2c-4008-4117-b1d4-e94ac3e1cf66",
-    "https://freevpn.happcluchi.workers.dev",
-    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
-    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
-    "https://mirror.gidroksi.fun/msub/ModulVPN",
     "https://app.veda.beer/prairieuhnt",
     "https://sub.vlessfo.ru/vlessforu/working_configs.txt", #vlessforu
-    "https://raw.githubusercontent.com/4harbediayartem-cmd/CEZMEGA/refs/heads/main/%D0%A6%D0%B5%D0%B7%D0%B0%D1%80%D1%8C%20%D0%9B%D1%83%D1%87%D1%88%D0%B8%D0%B9%20%D0%B1%D1%8B%D1%81%D1%82%D1%80%D1%8B%D0%B9%20%D0%B2%D0%BF%D0%BD",
+    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2CpHM2RHfuuy3nVPJh0tRl8ORlSgbyA7uaRUxmQroBWD",
+    "https://raw.githubusercontent.com/splatedk-web/vless-splate-configs-country/refs/heads/main/subscriptions/whitelist.txt",
+    "https://raw.githubusercontent.com/splatedk-web/vless-splate-configs-country/refs/heads/main/subscriptions/ru_youtube.txt",
+    "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/main",
+    "https://raw.githubusercontent.com/korol5028/5dgg36ggoq7/refs/heads/main/output/happ.json",
+    # Из чс
+    "https://sub.safecdn.eu.cc/sub", #SafeVPN
+    "https://pozor.bond/sub/aeryxvpn",
+    "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
+    "https://whitelist-free-zloy201107.apruxdomain.online/BS.txt",
+    "https://freevpn.happcluchi.workers.dev",
     "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
-    "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
-    "https://static.huanaan.xyz/sub/-K_cRn-oh1dDsPsc",
     "https://tri.su/OAqD0", #Unlisted
     "https://gidroksi.fun/free",
-    "https://tshbotpopup.ru/subscriptions/04920673-035c-410d-94e4-5b1469d3fb6f.txt",
-    "https://github.com/theakres/VPN/raw/main/all", #akres
-    #13 декабря удалить нижнюю подписку
-    "https://p.kfwl.lol/https://user.horoshi.icu/ohqrTv9W6b5EEMHMg4JNr6wR",
+    "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
+    "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/spare",
+    "https://bit.ly/4AoghTE",
+    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
+    "https://pieprojectlab.s.gy/PieProjectFastMain",
+    "https://tgmansion.fun/sub/1d6deaf2f7e50f09",
+    "https://tgmansion.fun/sub/1d6deaf2f7e50f09/wl",
+    "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
 ]
 
 

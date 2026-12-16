@@ -41,6 +41,8 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 # ============================================================
 
 SOURCES = [
+    "https://sub.safecdn.eu.cc/sub",
+    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
     "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
     "https://whitelist-free-zloy201107.apruxdomain.online/BS.txt",
     "https://freevpn.happcluchi.workers.dev",

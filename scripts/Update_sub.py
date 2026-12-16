@@ -41,9 +41,6 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 # ============================================================
 
 SOURCES = [
-    # бывает дохнет
-    "https://sub.safecdn.eu.cc/sub", #SafeVPN
-    "https://pozor.bond/sub/aeryxvpn",
     "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
     "https://whitelist-free-zloy201107.apruxdomain.online/BS.txt",
     "https://freevpn.happcluchi.workers.dev",
@@ -55,7 +52,6 @@ SOURCES = [
     "https://bit.ly/4AoghTE",
     "https://pozor.bond/sub/zero", #будто таже улитка но от другого владельца
     "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
-    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
     "https://pieprojectlab.s.gy/PieProjectFastMain",
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09",
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09/wl",

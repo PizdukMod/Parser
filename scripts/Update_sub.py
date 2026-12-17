@@ -50,6 +50,8 @@ SOURCES = [
     "https://tri.su/OAqD0", #Unlisted
     "https://gidroksi.fun/free",
     "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
+    "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_bs.txt",
+    "https://gitverse.ru/api/repos/bikinitw22/apelsintel/raw/branch/main/alive_bl.txt",
     "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/spare",
     "https://bit.ly/4AoghTE",
     "https://pozor.bond/sub/zero", #будто таже улитка но от другого владельца

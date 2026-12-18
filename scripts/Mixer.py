@@ -63,22 +63,25 @@ SOURCES = [
     "https://raw.githubusercontent.com/korol5028/5dgg36ggoq7/refs/heads/main/output/happ.json",
     # Из чс
     "https://sub.safecdn.eu.cc/sub", #SafeVPN
-    "https://pozor.bond/sub/aeryxvpn",
+    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
     "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
     "https://whitelist-free-zloy201107.apruxdomain.online/BS.txt",
     "https://freevpn.happcluchi.workers.dev",
     "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
     "https://tri.su/OAqD0", #Unlisted
     "https://gidroksi.fun/free",
-    "https://raw.githubusercontent.com/s0ulcoil/HavenVPN/refs/heads/main/Haven",
+    "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_bs.txt",
+    "https://gitverse.ru/api/repos/bikinitw22/apelsintel/raw/branch/main/alive_bl.txt",
     "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/spare",
     "https://bit.ly/4AoghTE",
-    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
+    "https://pozor.bond/sub/zero", #будто таже улитка но от другого владельца
+    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
     "https://pieprojectlab.s.gy/PieProjectFastMain",
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09",
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09/wl",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
-]
+    "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl",
+    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",]
 
 
 # ============================================================

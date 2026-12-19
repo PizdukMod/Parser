@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -20,6 +21,55 @@ GITHUB_API = f"https://api.github.com/repos/{REPO}/contents/{FILE_PATH}"
 REMARKS = '🐼@PizMod🐑PizdukVPN🤍Авто🐇Выбор🐻\u200d❄️'
 # Название второго автовыбора (только Hy2). Если Hy2 в подписке нет - не добавляется.
 HY2_REMARKS = '🏳️ Автовыбор Hy2'
+
+# ---------------------------------------------------------------------------
+# Дополнительные автовыборы
+# ---------------------------------------------------------------------------
+
+# Автовыборы по протоколам (SS / VMess / Trojan / AmneziaWG) и по YouTube.
+# Включено только в "чёрных" списках (build_config, bahapp).
+EXTRA_AUTOSELECTS = False
+PROTO_FLAG = '🏳️'
+PROTO_TITLES = [("ss", "SS"), ("vmess", "VMess"), ("trojan", "trojan"), ("awg", "AmneziaWG")]
+
+# YouTube: берутся конфиги, в названии которых есть Youtube, YT или смайлик 📺.
+YT_REMARKS = '📺 Автовыбор Youtube 📺'
+# Тот же набор, но проверка идёт через youtube generate_204 (в названии это не пишется).
+YT204_REMARKS = '📺 Автовыбор Youtube204 📺'
+YT204_PROBE_URL = "https://www.youtube.com/generate_204"
+
+# Автовыборы по странам: страна определяется по флагу-эмодзи в названии конфига.
+COUNTRY_AUTOSELECTS = True
+# Минимум серверов в стране, чтобы делать для неё автовыбор (1 = для любой).
+COUNTRY_MIN_NODES = 1
+
+PROTOCOLS = ("vless", "hy2", "ss", "vmess", "trojan", "awg")
+
+COUNTRY_NAMES = {
+    "AD": "Андорра", "AE": "ОАЭ", "AF": "Афганистан", "AL": "Албания", "AM": "Армения",
+    "AR": "Аргентина", "AT": "Австрия", "AU": "Австралия", "AZ": "Азербайджан",
+    "BA": "Босния и Герцеговина", "BD": "Бангладеш", "BE": "Бельгия", "BG": "Болгария",
+    "BH": "Бахрейн", "BO": "Боливия", "BR": "Бразилия", "BY": "Беларусь", "CA": "Канада",
+    "CH": "Швейцария", "CL": "Чили", "CN": "Китай", "CO": "Колумбия", "CR": "Коста-Рика",
+    "CY": "Кипр", "CZ": "Чехия", "DE": "Германия", "DK": "Дания", "DO": "Доминикана",
+    "DZ": "Алжир", "EC": "Эквадор", "EE": "Эстония", "EG": "Египет", "ES": "Испания",
+    "FI": "Финляндия", "FR": "Франция", "GB": "Великобритания", "GE": "Грузия", "GH": "Гана",
+    "GR": "Греция", "HK": "Гонконг", "HR": "Хорватия", "HU": "Венгрия", "ID": "Индонезия",
+    "IE": "Ирландия", "IL": "Израиль", "IN": "Индия", "IQ": "Ирак", "IR": "Иран",
+    "IS": "Исландия", "IT": "Италия", "JM": "Ямайка", "JO": "Иордания", "JP": "Япония",
+    "KE": "Кения", "KG": "Киргизия", "KH": "Камбоджа", "KR": "Южная Корея", "KW": "Кувейт",
+    "KZ": "Казахстан", "LB": "Ливан", "LI": "Лихтенштейн", "LK": "Шри-Ланка", "LT": "Литва",
+    "LU": "Люксембург", "LV": "Латвия", "MA": "Марокко", "MC": "Монако", "MD": "Молдова",
+    "ME": "Черногория", "MK": "Северная Македония", "MN": "Монголия", "MT": "Мальта",
+    "MX": "Мексика", "MY": "Малайзия", "NG": "Нигерия", "NL": "Нидерланды", "NO": "Норвегия",
+    "NP": "Непал", "NZ": "Новая Зеландия", "OM": "Оман", "PA": "Панама", "PE": "Перу",
+    "PH": "Филиппины", "PK": "Пакистан", "PL": "Польша", "PR": "Пуэрто-Рико",
+    "PT": "Португалия", "QA": "Катар", "RO": "Румыния", "RS": "Сербия", "RU": "Россия",
+    "SA": "Саудовская Аравия", "SE": "Швеция", "SG": "Сингапур", "SI": "Словения",
+    "SK": "Словакия", "TH": "Таиланд", "TJ": "Таджикистан", "TM": "Туркменистан",
+    "TR": "Турция", "TW": "Тайвань", "UA": "Украина", "US": "США", "UY": "Уругвай",
+    "UZ": "Узбекистан", "VE": "Венесуэла", "VN": "Вьетнам", "ZA": "ЮАР",
+}
 
 # Сайт для проверки соединения (раньше был gstatic). Можно переопределить через env PROBE_URL.
 PROBE_URL = os.environ.get("PROBE_URL", "https://cp.cloudflare.com/generate_204")
@@ -112,8 +162,29 @@ AD_BLOCK_DOMAINS = [
 ]
 
 
+def classify(line):
+    """Определяет протокол по ссылке или возвращает None."""
+    low = line.lower()
+    if low.startswith("vless://"):
+        return "vless"
+    if low.startswith(("hysteria2://", "hy2://")):
+        return "hy2"
+    if low.startswith("vmess://"):
+        return "vmess"
+    if low.startswith("trojan://"):
+        return "trojan"
+    if low.startswith("ss://"):
+        return "ss"
+    if low.startswith(("awg://", "amneziawg://")):
+        return "awg"
+    # AmneziaWG в формате wireguard://...&jc=..&s1=.. (признак - параметр jc)
+    if low.startswith(("wireguard://", "wg://")) and "jc=" in low:
+        return "awg"
+    return None
+
+
 def fetch_subscription():
-    """Возвращает (vless_links, hy2_links), без дублей, порядок сохраняется."""
+    """Возвращает {протокол: [ссылки]}, без дублей, порядок сохраняется."""
     last_err = None
     for attempt in range(4):
         try:
@@ -140,34 +211,39 @@ def fetch_subscription():
     except Exception:
         decoded = raw
 
-    vless, hy2, seen = [], [], set()
+    result = {p: [] for p in PROTOCOLS}
+    seen = set()
     for line in decoded.splitlines():
         line = line.strip()
-        low = line.lower()
-        if low.startswith("vless://"):
-            target = vless
-        elif low.startswith(("hysteria2://", "hy2://")):
-            target = hy2
-        else:
+        proto = classify(line)
+        if not proto:
             continue
         # дубль = та же ссылка без имени (#...)
         key = line.partition("#")[0]
         if key in seen:
             continue
         seen.add(key)
-        target.append(line)
-    return vless, hy2
+        result[proto].append(line)
+    return result
 
 
 def slugify_tag(name, used):
+    """Делает уникальный тег. used - dict {тег: исходное имя конфига}."""
     base = name.replace(" ", "_") or "node"
     tag = base
     i = 1
     while tag in used:
         i += 1
         tag = base + "_" + str(i)
-    used.add(tag)
+    used[tag] = name
     return tag
+
+
+def b64decode_loose(s):
+    """base64 (обычный или urlsafe, без паддинга) -> bytes."""
+    s = unquote(s.strip())
+    s += "=" * (-len(s) % 4)
+    return base64.urlsafe_b64decode(s.replace("+", "-").replace("/", "_"))
 
 
 def split_host_port(hostpart, default_port=None):
@@ -187,6 +263,82 @@ def split_host_port(hostpart, default_port=None):
     return host, port_raw
 
 
+def build_stream(q, host, network, security):
+    """streamSettings для vless / vmess / trojan. q(key, default) - доступ к параметрам."""
+    ss = {"network": network, "security": security}
+
+    if security == "reality":
+        ss["realitySettings"] = {
+            "serverName": q("sni"),
+            "fingerprint": q("fp", "chrome"),
+            "publicKey": q("pbk"),
+            "shortId": q("sid"),
+            "spiderX": q("spx", ""),
+        }
+    elif security == "tls":
+        tls = {
+            "serverName": q("sni") or q("host") or host,
+            "fingerprint": q("fp", "chrome"),
+        }
+        alpn_raw = q("alpn")
+        if alpn_raw:
+            tls["alpn"] = alpn_raw.split(",")
+        if q("allowInsecure") in ("1", "true"):
+            tls["allowInsecure"] = True
+        ss["tlsSettings"] = tls
+
+    if network == "grpc":
+        ss["grpcSettings"] = {"serviceName": q("serviceName", q("path", ""))}
+    elif network == "ws":
+        host_header = q("host", "")
+        ss["wsSettings"] = {
+            "path": q("path", "/"),
+            "headers": {"Host": host_header} if host_header else {},
+        }
+    elif network == "httpupgrade":
+        hu = {"path": q("path", "/")}
+        if q("host"):
+            hu["host"] = q("host")
+        ss["httpupgradeSettings"] = hu
+    elif network in ("xhttp", "splithttp"):
+        xs = {"path": q("path", "/")}
+        if q("host"):
+            xs["host"] = q("host")
+        if q("mode"):
+            xs["mode"] = q("mode")
+        ss["xhttpSettings"] = xs
+    elif network in ("h2", "http"):
+        ss["network"] = "http"
+        ss["httpSettings"] = {
+            "path": q("path", "/"),
+            "host": [h for h in q("host").split(",") if h],
+        }
+    elif network in ("kcp", "mkcp"):
+        ss["network"] = "kcp"
+        kcp = {"header": {"type": q("headerType", "none")}}
+        if q("seed") or q("path"):
+            kcp["seed"] = q("seed") or q("path")
+        ss["kcpSettings"] = kcp
+    elif network == "tcp" and q("headerType") == "http":
+        ss["tcpSettings"] = {
+            "header": {
+                "type": "http",
+                "request": {
+                    "path": [q("path", "/")],
+                    "headers": {"Host": [q("host", host)]},
+                },
+            }
+        }
+    return ss
+
+
+def make_q(params):
+    """Аксессор q(key, default) для parse_qs-словаря."""
+    def q(key, default=""):
+        return params.get(key, [default])[0]
+    return q
+
+
 def parse_vless(link, used_tags):
     try:
         body = link[len("vless://"):]
@@ -204,11 +356,8 @@ def parse_vless(link, used_tags):
         host, port_raw = split_host_port(hostname)
         port = int(port_raw.split("/", 1)[0].strip())
 
-        params = parse_qs(query)  # значения уже декодированы
+        q = make_q(parse_qs(query))  # значения уже декодированы
         name = unquote(frag) if frag else host
-
-        def q(key, default=""):
-            return params.get(key, [default])[0]
 
         user = {"id": userinfo, "encryption": q("encryption", "none")}
         flow = q("flow")
@@ -224,65 +373,14 @@ def parse_vless(link, used_tags):
             print("skip reality without pbk/sni: " + name, file=sys.stderr)
             return None
 
-        outbound = {
+        return {
             "tag": slugify_tag(name, used_tags),
             "protocol": "vless",
             "settings": {
                 "vnext": [{"address": host, "port": port, "users": [user]}]
             },
-            "streamSettings": {"network": network, "security": security},
+            "streamSettings": build_stream(q, host, network, security),
         }
-        ss = outbound["streamSettings"]
-
-        if security == "reality":
-            ss["realitySettings"] = {
-                "serverName": q("sni"),
-                "fingerprint": q("fp", "chrome"),
-                "publicKey": q("pbk"),
-                "shortId": q("sid"),
-                "spiderX": q("spx", ""),
-            }
-        elif security == "tls":
-            tls = {
-                "serverName": q("sni") or q("host") or host,
-                "fingerprint": q("fp", "chrome"),
-            }
-            alpn_raw = q("alpn")
-            if alpn_raw:
-                tls["alpn"] = alpn_raw.split(",")
-            if q("allowInsecure") in ("1", "true"):
-                tls["allowInsecure"] = True
-            ss["tlsSettings"] = tls
-
-        if network == "grpc":
-            ss["grpcSettings"] = {
-                "serviceName": q("serviceName", q("path", ""))
-            }
-        elif network == "ws":
-            host_header = q("host", "")
-            ss["wsSettings"] = {
-                "path": q("path", "/"),
-                "headers": {"Host": host_header} if host_header else {},
-            }
-        elif network in ("xhttp", "splithttp"):
-            xs = {"path": q("path", "/")}
-            if q("host"):
-                xs["host"] = q("host")
-            if q("mode"):
-                xs["mode"] = q("mode")
-            ss["xhttpSettings"] = xs
-        elif network == "tcp" and q("headerType") == "http":
-            ss["tcpSettings"] = {
-                "header": {
-                    "type": "http",
-                    "request": {
-                        "path": [q("path", "/")],
-                        "headers": {"Host": [q("host", host)]},
-                    },
-                }
-            }
-
-        return outbound
 
     except Exception as e:
         print(
@@ -368,7 +466,242 @@ def parse_hy2(link, used_tags):
         return None
 
 
-def build_config(outbounds, remarks):
+def parse_ss(link, used_tags):
+    """ss://base64(method:pass)@host:port#name | ss://method:pass@host:port#name
+    | ss://base64(method:pass@host:port)#name. Ссылки с plugin пропускаются."""
+    try:
+        body = link[len("ss://"):]
+        left, _, frag = body.partition("#")
+        main, _, query = left.partition("?")
+        main = main.rstrip("/")
+        if parse_qs(query).get("plugin"):
+            print("skip ss with plugin: " + unquote(frag), file=sys.stderr)
+            return None
+
+        if "@" in main:
+            userinfo, _, hostpart = main.rpartition("@")
+            userinfo = unquote(userinfo)
+            if ":" not in userinfo:
+                userinfo = b64decode_loose(userinfo).decode("utf-8")
+        else:
+            decoded = b64decode_loose(main).decode("utf-8")
+            userinfo, _, hostpart = decoded.rpartition("@")
+
+        method, _, password = userinfo.partition(":")
+        if not method or not password:
+            raise ValueError("no method/password")
+        host, port_raw = split_host_port(hostpart)
+        port = int(port_raw.split("/", 1)[0].strip())
+        name = unquote(frag) if frag else host
+
+        return {
+            "tag": slugify_tag(name, used_tags),
+            "protocol": "shadowsocks",
+            "settings": {
+                "servers": [
+                    {"address": host, "port": port,
+                     "method": method, "password": password}
+                ]
+            },
+            "streamSettings": {"network": "tcp"},
+        }
+    except Exception as e:
+        print("skip broken ss link: " + link[:60] + "... (" + str(e) + ")",
+              file=sys.stderr)
+        return None
+
+
+def parse_vmess(link, used_tags):
+    """vmess://base64(json)"""
+    try:
+        raw = link[len("vmess://"):].partition("#")[0]
+        d = json.loads(b64decode_loose(raw).decode("utf-8"))
+
+        host = str(d.get("add", "")).strip()
+        port = int(d.get("port"))
+        uid = str(d.get("id", "")).strip()
+        try:
+            uuid.UUID(uid)
+        except ValueError:
+            print("skip vmess invalid uuid: " + str(d.get("ps", "")), file=sys.stderr)
+            return None
+        name = str(d.get("ps") or host)
+
+        network = str(d.get("net") or "tcp").lower()
+        if network == "raw":
+            network = "tcp"
+        if network in ("quic", "ds"):
+            print(f"skip vmess {network}: " + name, file=sys.stderr)
+            return None
+        security = "tls" if str(d.get("tls", "")).lower() == "tls" else "none"
+
+        vals = {
+            "sni": d.get("sni"),
+            "host": d.get("host"),
+            "path": d.get("path"),
+            "serviceName": d.get("path"),
+            "alpn": d.get("alpn"),
+            "fp": d.get("fp"),
+            "headerType": d.get("type"),
+            "allowInsecure": "1" if d.get("allowInsecure") in (1, "1", True, "true") else "",
+        }
+
+        def q(key, default=""):
+            v = vals.get(key)
+            return str(v) if v not in (None, "") else default
+
+        return {
+            "tag": slugify_tag(name, used_tags),
+            "protocol": "vmess",
+            "settings": {
+                "vnext": [{
+                    "address": host,
+                    "port": port,
+                    "users": [{
+                        "id": uid,
+                        "alterId": int(d.get("aid") or 0),
+                        "security": d.get("scy") or "auto",
+                    }],
+                }]
+            },
+            "streamSettings": build_stream(q, host, network, security),
+        }
+    except Exception as e:
+        print("skip broken vmess link: " + link[:60] + "... (" + str(e) + ")",
+              file=sys.stderr)
+        return None
+
+
+def parse_trojan(link, used_tags):
+    """trojan://password@host:port?security=tls&sni=..&type=ws&path=..#name"""
+    try:
+        body = link[len("trojan://"):]
+        left, _, frag = body.partition("#")
+        main, _, query = left.partition("?")
+        password, _, hostpart = main.rpartition("@")
+        password = unquote(password)
+        if not password:
+            print("skip trojan without password: " + frag, file=sys.stderr)
+            return None
+
+        host, port_raw = split_host_port(hostpart, default_port=443)
+        port = int(port_raw.split("/", 1)[0].strip())
+        q = make_q(parse_qs(query))
+        name = unquote(frag) if frag else host
+
+        network = q("type", "tcp")
+        if network == "raw":
+            network = "tcp"
+        security = q("security", "tls")
+        if security == "reality" and not (q("pbk") and q("sni")):
+            print("skip trojan reality without pbk/sni: " + name, file=sys.stderr)
+            return None
+
+        return {
+            "tag": slugify_tag(name, used_tags),
+            "protocol": "trojan",
+            "settings": {
+                "servers": [{"address": host, "port": port, "password": password}]
+            },
+            "streamSettings": build_stream(q, host, network, security),
+        }
+    except Exception as e:
+        print("skip broken trojan link: " + link[:60] + "... (" + str(e) + ")",
+              file=sys.stderr)
+        return None
+
+
+def parse_awg(link, used_tags):
+    """awg://privateKey@host:port?publickey=..&address=10.0.0.2/32&mtu=1280
+    &jc=..&jmin=..&jmax=..&s1=..&s2=..&h1=..&h2=..&h3=..&h4=..#name"""
+    try:
+        body = link.split("://", 1)[1]
+        left, _, frag = body.partition("#")
+        main, _, query = left.partition("?")
+        secret, _, hostpart = main.rpartition("@")
+        secret = unquote(secret)
+        host, port_raw = split_host_port(hostpart)
+        port = int(port_raw.split("/", 1)[0].strip())
+        q = make_q(parse_qs(query))
+        name = unquote(frag) if frag else host
+
+        pub = q("publickey") or q("pbk") or q("peer_public_key")
+        if not (secret and pub):
+            print("skip awg without keys: " + name, file=sys.stderr)
+            return None
+
+        peer = {"publicKey": pub, "endpoint": f"{host}:{port}"}
+        psk = q("presharedkey") or q("psk")
+        if psk:
+            peer["preSharedKey"] = psk
+
+        settings = {
+            "secretKey": secret,
+            "address": [a for a in re.split(r"[,\s]+", q("address")) if a]
+                       or ["10.0.0.2/32"],
+            "peers": [peer],
+            "mtu": int(q("mtu") or 1280),
+        }
+        reserved = q("reserved")
+        if reserved:
+            settings["reserved"] = [int(x) for x in reserved.split(",") if x.strip()]
+        for key in ("jc", "jmin", "jmax", "s1", "s2", "s3", "s4",
+                    "h1", "h2", "h3", "h4"):
+            val = q(key)
+            if val != "":
+                settings[key] = int(val) if val.isdigit() else val
+
+        return {
+            "tag": slugify_tag(name, used_tags),
+            "protocol": "wireguard",
+            "settings": settings,
+        }
+    except Exception as e:
+        print("skip broken awg link: " + link[:60] + "... (" + str(e) + ")",
+              file=sys.stderr)
+        return None
+
+
+PARSERS = {
+    "vless": parse_vless,
+    "hy2": parse_hy2,
+    "ss": parse_ss,
+    "vmess": parse_vmess,
+    "trojan": parse_trojan,
+    "awg": parse_awg,
+}
+
+
+# ---------------------------------------------------------------------------
+# Фильтры для YouTube и стран
+# ---------------------------------------------------------------------------
+
+# "youtube", "yt" (отдельным словом) или смайлик 📺 в названии конфига
+YT_RE = re.compile(r"youtube|(?<![a-z])yt(?![a-z])|📺", re.I)
+FLAG_RE = re.compile("[\U0001F1E6-\U0001F1FF]{2}")
+
+
+def is_youtube(name):
+    return bool(YT_RE.search(name))
+
+
+def country_code(name):
+    """Первая пара флаг-эмодзи в названии -> ISO-код ('DE') или None."""
+    m = FLAG_RE.search(name)
+    if not m:
+        return None
+    return "".join(chr(ord(c) - 0x1F1E6 + 65) for c in m.group())
+
+
+def flag_of(code):
+    return "".join(chr(ord(c) - 65 + 0x1F1E6) for c in code)
+
+
+def country_name(code):
+    return COUNTRY_NAMES.get(code, code)
+
+
+def build_config(outbounds, remarks, probe_url=None):
     all_tags = [o["tag"] for o in outbounds]
 
     # Серверы "только для Телеграма" не берём в автовыбор.
@@ -405,7 +738,7 @@ def build_config(outbounds, remarks):
         },
         "observatory": {
             "subjectSelector": tags,
-            "probeUrl": PROBE_URL,
+            "probeUrl": probe_url or PROBE_URL,
             "probeInterval": PROBE_INTERVAL,
             "enableConcurrency": True,
         },
@@ -567,24 +900,54 @@ def main():
             file=sys.stderr,
         )
 
-    vless_links, hy2_links = fetch_subscription()
-    print(f"[i] VLESS: {len(vless_links)}, Hy2: {len(hy2_links)}")
+    links = fetch_subscription()
+    print("[i] Ссылок: " + ", ".join(f"{p}={len(v)}" for p, v in links.items()))
 
-    used_tags = set()
-    vless_out = [o for o in (parse_vless(l, used_tags) for l in vless_links) if o]
-    hy2_out = [o for o in (parse_hy2(l, used_tags) for l in hy2_links) if o]
+    used_tags = {}  # тег -> исходное имя
+    outs = {
+        p: [o for o in (PARSERS[p](l, used_tags) for l in links[p]) if o]
+        for p in PARSERS
+    }
+    all_out = [o for p in PARSERS for o in outs[p]]
 
-    if not vless_out and not hy2_out:
+    if not all_out:
         print("no valid links parsed, aborting", file=sys.stderr)
         sys.exit(1)
 
     configs = []
-    if vless_out:
-        configs.append(build_config(vless_out, REMARKS))
-    # Автовыбор Hy2 - только если Hy2 есть в подписке
-    if hy2_out:
-        configs.append(build_config(hy2_out, HY2_REMARKS))
-    print(f"[i] Автовыборов: {len(configs)} (vless={len(vless_out)}, hy2={len(hy2_out)})")
+
+    def add(outbounds, remarks, probe_url=None):
+        if outbounds:
+            configs.append(build_config(outbounds, remarks, probe_url))
+
+    # Основные автовыборы
+    add(outs["vless"], REMARKS)
+    add(outs["hy2"], HY2_REMARKS)  # только если Hy2 есть в подписке
+
+    # Протоколы и YouTube (только для "чёрных" списков)
+    if EXTRA_AUTOSELECTS:
+        for proto, title in PROTO_TITLES:
+            add(outs[proto], f"{PROTO_FLAG} Автовыбор {title}")
+        yt = [o for o in all_out if is_youtube(used_tags[o["tag"]])]
+        add(yt, YT_REMARKS)
+        add(yt, YT204_REMARKS, YT204_PROBE_URL)
+
+    # Автовыборы по странам (флаг в названии конфига)
+    if COUNTRY_AUTOSELECTS:
+        by_country = {}
+        for o in all_out:
+            code = country_code(used_tags[o["tag"]])
+            if code:
+                by_country.setdefault(code, []).append(o)
+        order = sorted(by_country, key=lambda c: (-len(by_country[c]), country_name(c)))
+        for code in order:
+            if len(by_country[code]) >= COUNTRY_MIN_NODES:
+                add(by_country[code],
+                    f"{flag_of(code)} Автовыбор {country_name(code)}")
+
+    print(f"[i] Автовыборов: {len(configs)}")
+    for c in configs:
+        print("    - " + c["remarks"] + f" ({len(c['observatory']['subjectSelector'])})")
 
     file_content = HEADER + json.dumps(configs, ensure_ascii=False, indent=2)
 

@@ -19,8 +19,9 @@ FILE_PATH = 'sub.auto'
 GITHUB_API = f"https://api.github.com/repos/{REPO}/contents/{FILE_PATH}"
 
 REMARKS = '🏴PizdukVPN💣Авто😎выбор'
-# Название второго автовыбора (только Hy2). Если Hy2 в подписке нет - не добавляется.
+# Дополнительные автовыборы по протоколам.
 HY2_REMARKS = '🏴 Автовыбор Hy2'
+VLESS_REMARKS = '🏴Автовыбор Vless'
 
 # ---------------------------------------------------------------------------
 # Дополнительные автовыборы
@@ -37,6 +38,11 @@ YT_REMARKS = '📺 Автовыбор Youtube 📺'
 # Тот же набор, но проверка идёт через youtube generate_204 (в названии это не пишется).
 YT204_REMARKS = '📺 Автовыбор Youtube204 📺'
 YT204_PROBE_URL = "https://www.youtube.com/generate_204"
+
+# Автовыборы конфигураций Gemini / AI.
+GEMINI_REMARKS = "🤖 Автовыбор Gemini 🤖"
+GEMINI204_REMARKS = "🤖 Автовыбор Gemini204 🤖"
+GEMINI204_PROBE_URL = "https://gemini.google.com/generate_204"
 
 # Автовыборы по странам: страна определяется по флагу-эмодзи в названии конфига.
 COUNTRY_AUTOSELECTS = True
@@ -76,7 +82,12 @@ PROBE_URL = os.environ.get("PROBE_URL", "https://cp.cloudflare.com/generate_204"
 PROBE_INTERVAL = "1m"
 
 # Максимум серверов в одном автовыборе (чтобы клиент не тонул в пробах). 0 = без лимита.
-MAX_NODES = int(os.environ.get("MAX_NODES", "200"))
+try:
+    MAX_NODES = int(os.environ.get("MAX_NODES", "200"))
+except ValueError as exc:
+    raise ValueError("MAX_NODES должен быть целым числом") from exc
+if MAX_NODES < 0:
+    raise ValueError("MAX_NODES не может быть отрицательным")
 
 HEADER = '#profile-title: PizdukVPN Автовыбор🖤\n#profile-update-interval: 6\n#profile-web-page-url: https://t.me/PizMod\n#support-url: https://t.me/Harachok\n#announce: base64: 8J+YjtCi0LXQu9C10LPRgNCw0Lwg0LrQsNC90LDQuzogQFBpek1vZPCfmI4K4oC877iP0JXRgdC70Lgg0L3QtSDQv9C+0YDRgtC40YDRg9C10YLRgdGPINC60L7QvdGE0LjQsyDQuNGB0L/QvtC70YzQt9GD0LnRgtC1INCQ0JvQrNCi0JXQoNCd0JDQotCY0JLQndCj0K4g0YHRgdGL0LvQutGDIOKAvO+4jw==\n'
 
@@ -247,20 +258,53 @@ def b64decode_loose(s):
 
 
 def split_host_port(hostpart, default_port=None):
-    """host:port / [ipv6]:port -> (host, port_raw)."""
+    """Разбирает host:port и [IPv6]:port."""
     hostpart = hostpart.strip().rstrip("/")
     if hostpart.startswith("["):
-        host, _, rest = hostpart[1:].partition("]")
-        port_raw = rest.lstrip(":")
+        host, separator, rest = hostpart[1:].partition("]")
+        if not separator or (rest and not rest.startswith(":")):
+            raise ValueError("invalid bracketed host")
+        port_raw = rest[1:] if rest.startswith(":") else ""
     else:
-        host, _, port_raw = hostpart.rpartition(":")
-        if not host:
-            host, port_raw = port_raw, ""
+        host, separator, port_raw = hostpart.rpartition(":")
+        if not separator:
+            host, port_raw = hostpart, ""
+    if not host:
+        raise ValueError("no host")
     if not port_raw:
         if default_port is None:
             raise ValueError("no port")
         port_raw = str(default_port)
     return host, port_raw
+
+
+def parse_port(value):
+    """Проверяет порт и возвращает его как целое число."""
+    try:
+        port = int(str(value).strip())
+    except (TypeError, ValueError) as exc:
+        raise ValueError("invalid port") from exc
+    if not 1 <= port <= 65535:
+        raise ValueError("port must be between 1 and 65535")
+    return port
+
+
+def normalize_hop_ports(value):
+    """Проверяет список/диапазон UDP-портов Hysteria2."""
+    parts = [part.strip() for part in value.split(",") if part.strip()]
+    if not parts:
+        raise ValueError("empty UDP port range")
+    for part in parts:
+        bounds = part.split("-")
+        if len(bounds) not in (1, 2):
+            raise ValueError("invalid UDP port range")
+        start = parse_port(bounds[0])
+        if len(bounds) == 2:
+            end = parse_port(bounds[1])
+            if end < start:
+                raise ValueError("UDP port range end is less than start")
+    # Формат, используемый текущим генератором для Hysteria2.
+    return "-".join(parts)
 
 
 def build_stream(q, host, network, security):
@@ -283,7 +327,7 @@ def build_stream(q, host, network, security):
         alpn_raw = q("alpn")
         if alpn_raw:
             tls["alpn"] = alpn_raw.split(",")
-        if q("allowInsecure") in ("1", "true"):
+        if q("allowInsecure").casefold() in ("1", "true"):
             tls["allowInsecure"] = True
         ss["tlsSettings"] = tls
 
@@ -354,7 +398,7 @@ def parse_vless(link, used_tags):
 
         hostname, _, query = hostpart.partition("?")
         host, port_raw = split_host_port(hostname)
-        port = int(port_raw.split("/", 1)[0].strip())
+        port = parse_port(port_raw.split("/", 1)[0].strip())
 
         q = make_q(parse_qs(query))  # значения уже декодированы
         name = unquote(frag) if frag else host
@@ -364,10 +408,10 @@ def parse_vless(link, used_tags):
         if flow:
             user["flow"] = flow
 
-        network = q("type", "tcp")
+        network = q("type", "tcp").lower()
         if network == "raw":
             network = "tcp"
-        security = q("security", "none")
+        security = q("security", "none").lower()
 
         if security == "reality" and not (q("pbk") and q("sni")):
             print("skip reality without pbk/sni: " + name, file=sys.stderr)
@@ -413,11 +457,13 @@ def parse_hy2(link, used_tags):
         for part in port_raw.split(","):
             part = part.strip()
             if part.isdigit() and port is None:
-                port = int(part)
+                port = parse_port(part)
             elif "-" in part and not hop:
                 hop = part
         if port is None:
-            port = int(hop.split("-")[0]) if hop else 443
+            port = parse_port(hop.split("-")[0]) if hop else 443
+        if hop:
+            hop = normalize_hop_ports(hop)
 
         name = unquote(frag) if frag else host
 
@@ -425,15 +471,14 @@ def parse_hy2(link, used_tags):
             "serverName": q("sni") or host,
             "alpn": ["h3"],
         }
-        if q("insecure") in ("1", "true"):
+        if q("insecure").casefold() in ("1", "true"):
             tls["allowInsecure"] = True
         if q("pinSHA256"):
             tls["pinnedPeerCertSha256"] = q("pinSHA256").replace(":", "").lower()
 
         hy = {"version": 2, "auth": auth}
         if hop:
-            hy["udphop"] = {"port": hop.replace(",", "-") if "," in hop else hop,
-                            "interval": 30}
+            hy["udphop"] = {"port": hop, "interval": 30}
 
         ss = {
             "network": "hysteria",
@@ -491,7 +536,7 @@ def parse_ss(link, used_tags):
         if not method or not password:
             raise ValueError("no method/password")
         host, port_raw = split_host_port(hostpart)
-        port = int(port_raw.split("/", 1)[0].strip())
+        port = parse_port(port_raw.split("/", 1)[0].strip())
         name = unquote(frag) if frag else host
 
         return {
@@ -518,7 +563,9 @@ def parse_vmess(link, used_tags):
         d = json.loads(b64decode_loose(raw).decode("utf-8"))
 
         host = str(d.get("add", "")).strip()
-        port = int(d.get("port"))
+        if not host:
+            raise ValueError("no host")
+        port = parse_port(d.get("port"))
         uid = str(d.get("id", "")).strip()
         try:
             uuid.UUID(uid)
@@ -535,15 +582,18 @@ def parse_vmess(link, used_tags):
             return None
         security = "tls" if str(d.get("tls", "")).lower() == "tls" else "none"
 
+        raw_alpn = d.get("alpn")
+        if isinstance(raw_alpn, (list, tuple)):
+            raw_alpn = ",".join(str(item) for item in raw_alpn if item)
         vals = {
             "sni": d.get("sni"),
             "host": d.get("host"),
             "path": d.get("path"),
             "serviceName": d.get("path"),
-            "alpn": d.get("alpn"),
+            "alpn": raw_alpn,
             "fp": d.get("fp"),
             "headerType": d.get("type"),
-            "allowInsecure": "1" if d.get("allowInsecure") in (1, "1", True, "true") else "",
+            "allowInsecure": "1" if str(d.get("allowInsecure", "")).casefold() in ("1", "true") else "",
         }
 
         def q(key, default=""):
@@ -585,14 +635,14 @@ def parse_trojan(link, used_tags):
             return None
 
         host, port_raw = split_host_port(hostpart, default_port=443)
-        port = int(port_raw.split("/", 1)[0].strip())
+        port = parse_port(port_raw.split("/", 1)[0].strip())
         q = make_q(parse_qs(query))
         name = unquote(frag) if frag else host
 
-        network = q("type", "tcp")
+        network = q("type", "tcp").lower()
         if network == "raw":
             network = "tcp"
-        security = q("security", "tls")
+        security = q("security", "tls").lower()
         if security == "reality" and not (q("pbk") and q("sni")):
             print("skip trojan reality without pbk/sni: " + name, file=sys.stderr)
             return None
@@ -621,7 +671,7 @@ def parse_awg(link, used_tags):
         secret, _, hostpart = main.rpartition("@")
         secret = unquote(secret)
         host, port_raw = split_host_port(hostpart)
-        port = int(port_raw.split("/", 1)[0].strip())
+        port = parse_port(port_raw.split("/", 1)[0].strip())
         q = make_q(parse_qs(query))
         name = unquote(frag) if frag else host
 
@@ -630,7 +680,8 @@ def parse_awg(link, used_tags):
             print("skip awg without keys: " + name, file=sys.stderr)
             return None
 
-        peer = {"publicKey": pub, "endpoint": f"{host}:{port}"}
+        endpoint = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+        peer = {"publicKey": pub, "endpoint": endpoint}
         psk = q("presharedkey") or q("psk")
         if psk:
             peer["preSharedKey"] = psk
@@ -678,11 +729,17 @@ PARSERS = {
 
 # "youtube", "yt" (отдельным словом) или смайлик 📺 в названии конфига
 YT_RE = re.compile(r"youtube|(?<![a-z])yt(?![a-z])|📺", re.I)
+GEMINI_RE = re.compile(r"gemini|openai|(?<![A-Za-z0-9])ai(?![A-Za-z0-9])|🤖", re.I)
 FLAG_RE = re.compile("[\U0001F1E6-\U0001F1FF]{2}")
 
 
 def is_youtube(name):
     return bool(YT_RE.search(name))
+
+
+def is_gemini(name):
+    """Проверяет Gemini, отдельный токен AI или эмодзи робота в названии."""
+    return bool(GEMINI_RE.search(name))
 
 
 def country_code(name):
@@ -705,7 +762,7 @@ def build_config(outbounds, remarks, probe_url=None):
     all_tags = [o["tag"] for o in outbounds]
 
     # Серверы "только для Телеграма" не берём в автовыбор.
-    tags = [t for t in all_tags if "telegram-only" not in t] or all_tags
+    tags = [t for t in all_tags if "telegram-only" not in t.casefold()] or all_tags
     if MAX_NODES and len(tags) > MAX_NODES:
         print(f"[i] {remarks}: лимит {MAX_NODES}, обрезано {len(tags) - MAX_NODES}")
         tags = tags[:MAX_NODES]
@@ -871,7 +928,10 @@ def push_to_repo(content):
             GITHUB_API, headers=headers, json=payload, timeout=30
         )
         # 409/422 - sha устарел (кто-то успел закоммитить): пробуем ещё раз
-        if response.status_code in (409, 422) and attempt < 2:
+        is_sha_conflict = response.status_code == 409 or (
+            response.status_code == 422 and "sha" in response.text.casefold()
+        )
+        if is_sha_conflict and attempt < 2:
             print("GitHub PUT конфликт, повтор...", file=sys.stderr)
             time.sleep(2)
             continue
@@ -920,9 +980,15 @@ def main():
         if outbounds:
             configs.append(build_config(outbounds, remarks, probe_url))
 
-    # Основные автовыборы
-    add(outs["vless"], REMARKS)
+    # Основные автовыборы: все конфигурации, затем Vless и Hy2.
+    add(all_out, REMARKS)
+    add(outs["vless"], VLESS_REMARKS)
     add(outs["hy2"], HY2_REMARKS)  # только если Hy2 есть в подписке
+
+    # Автовыборы Gemini по названию конфигурации.
+    gemini = [o for o in all_out if is_gemini(used_tags.get(o["tag"], ""))]
+    add(gemini, GEMINI_REMARKS)
+    add(gemini, GEMINI204_REMARKS, GEMINI204_PROBE_URL)
 
     # Протоколы и YouTube (только для "чёрных" списков)
     if EXTRA_AUTOSELECTS:

@@ -201,15 +201,40 @@ HWID_MODEL = "Pixel 8"
 # --- Gemini: если через конфиг открывается Gemini — в конец названия добавляется 🤖 ---
 GEMINI_CHECK = True
 GEMINI_URL = "https://gemini.google.com"
-GEMINI_MARKERS = ("45631641,null,true",)   # маркер «регион поддерживается» в HTML страницы
-GEMINI_TIMEOUT = 8.0
+# маркер «регион поддерживается» в HTML страницы. Можно подменить без правки кода: GEMINI_MARKERS="маркер1|маркер2"
+GEMINI_MARKERS = tuple(m for m in os.environ.get("GEMINI_MARKERS", "").split("|") if m) or ("45631641,null,true",)
+GEMINI_MARKER_RE = re.compile(rb'45631641"?\s*,\s*null\s*,\s*true')   # тот же маркер, но терпимо к пробелам/кавычкам
+GEMINI_TIMEOUT = 15.0       # страница тяжёлая (сотни КБ), через прокси 8 с часто не хватало
+GEMINI_READ_MAX = 3_000_000 # сколько байт страницы читаем максимум (останавливаемся, как только нашли маркер)
 GEMINI_TAG = "🤖"
 GEMINI_HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"),
     "Accept-Language": "en-US,en;q=0.9",
-    "Cookie": "SOCS=CAI",      # без окна согласия для EU-выходов
+    "Cookie": "SOCS=CAI; CONSENT=PENDING+987",      # без окна согласия для EU-выходов
 }
+
+# --- Скорость конфига: число в самом конце названия (Мбит/с, без подписи), напр. «... 🎄 60» ---
+# Меряется на раннере (США → выход конфига), поэтому это сравнительный показатель, а не ваша скорость в РФ.
+# Считается при повторной проверке лучших (CONFIRM_BEST) — «спасённые» конфиги «только для РФ» числа не получают.
+SPEED_TAG_ENABLED = True
+SPEED_UNIT = "Mbit"         # "Mbit" — мегабиты/с (как в спидтестах); "MB" — мегабайты/с
+SPEED_TEST_URLS = [         # достаточно, чтобы ответил ХОТЯ БЫ ОДИН; качаем сколько нужно и обрываем
+    "https://speed.cloudflare.com/__down?bytes=12000000",
+    "https://proof.ovh.net/files/10Mb.dat",
+]
+SPEED_TEST_BYTES = 6_000_000  # сколько байт качаем максимум
+SPEED_TEST_MAX_SEC = 6.0      # или столько секунд — что наступит раньше
+
+# --- 📺 YouTube без рекламы: через туннель открывается страница ролика, а рекламы в плеере нет ---
+# Реклама зависит от страны выхода/IP. Признак: в ответе плеера (ytInitialPlayerResponse) нет adPlacements /
+# playerAds / adSlots, при этом плеер ответил «OK». Капча/«подтвердите, что вы не бот» = неизвестно = без метки.
+YT_NOADS_CHECK = True
+YT_NOADS_TAG = "📺"
+YT_NOADS_MIN_SPEED = 10       # метка только если скорость ≥ этого (в единицах SPEED_UNIT)
+YT_NOADS_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"   # заведомо монетизируемый ролик
+YT_NOADS_TIMEOUT = 20.0
+YT_NOADS_READ = 3_000_000
 
 # --- Метка 📶: конфиг подходит под белые списки мобильного интернета РФ ---
 # Определить реальный тип сети (LTE/Wi-Fi) проверкой нельзя, поэтому метка ставится
@@ -445,6 +470,9 @@ HY2_SCHEMES = ("hy2://", "hysteria2://")
 _my_ip = None
 _exit_ip = {}               # config -> выходной IP
 _gemini = {}                # config -> True, если Gemini открылся хотя бы в одном прогоне
+_gem_diag = Counter()       # итог проверки Gemini -> сколько раз (чтобы видеть в логе, почему нет 🤖)
+_speed = {}                 # config -> скорость, Мбит/с (при повторной проверке лучших)
+_yt_noads = {}              # config -> True, если YouTube открылся и рекламы в плеере нет
 _fail = Counter()           # причина отказа -> сколько конфигов
 _soft = Counter()           # мягкие замечания у прошедших проверку (не отсев)
 _src_of = defaultdict(list) # ключ конфига -> источники, где он встретился (для эмодзи-меток)
@@ -522,6 +550,20 @@ COUNTRY_NAMES.update({
     "NZ": "Нов. Зеландия", "LI": "Лихтенш.",
 })
 
+# Странам из этого списка город в названии НЕ пишем: «🇺🇸 США» вместо «🇺🇸 США — Эшберн».
+# Писать можно кодом или по-русски: "US", "США", "DE", "Германия". "*" — не писать город никому.
+NO_CITY_COUNTRIES = {
+    # "US", "Россия", "NL",
+}
+
+# Ручные сокращения городов: «как город приходит (по-русски или по-английски)»: «как его показать».
+# Регистр не важен. Пример: "Санкт-Петербург": "СПб".
+CITY_SHORT = {
+    # "Санкт-Петербург": "СПб",
+    # "Лос-Анджелес": "Л.-А.",
+    # "Frankfurt am Main": "Франкф.",
+}
+
 # Запасной словарь, если сервис вернул город не по-русски
 CITY_RU = {
     "Frankfurt am Main": "Франкфурт", "Frankfurt": "Франкфурт", "Amsterdam": "Амстердам",
@@ -550,10 +592,11 @@ CDN_WORDS = ("cloudflare", "fastly", "akamai", "cloudfront", "gcore", "bunny")
 
 # ============================================================
 # ЗИМА
-# Имя конфига: «[{флаг входа} -> ]{флаг выхода} Страна — Город {тег} [📶] [🤖]»
+# Имя конфига: «[{флаг входа} -> ]{флаг выхода} Страна — Город {тег} [📶] [📺] [🤖] [эмодзи источника] [скорость]»
 # Флаг остаётся первым (клиенты берут из него значок), тег скорости — после города:
 #   ❄️ быстрый (≤ GOOD_PING_MS), ⛄ нормальный (≤ 3×), 🧊 медленный.
-# 🤖 — в самом конце, только если через конфиг открывается Gemini.
+# 📺 — YouTube без рекламы и скорость ≥ YT_NOADS_MIN_SPEED. 🤖 — открывается Gemini.
+# Самым последним — скорость числом (Мбит/с).
 # ============================================================
 
 WINTER_ANNOUNCE = "❄️ Телеграм канал: @PizMod ⛄\n🎄Автообновление раз в 6 часов🧊"
@@ -668,10 +711,52 @@ def city_ru(city):
     return CITY_RU.get(city)
 
 
+_COUNTRY_ALIASES = {
+    "великобритания": "GB", "англия": "GB", "америка": "US", "южная корея": "KR",
+    "новая зеландия": "NZ", "лихтенштейн": "LI", "македония": "MK",
+}
+
+
+def _nkey(s):
+    return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+
+
+def no_city_for(country_code):
+    """True, если для этой страны город писать не нужно (NO_CITY_COUNTRIES)."""
+    if not country_code or not NO_CITY_COUNTRIES:
+        return False
+    code = country_code.upper()
+    code = "GB" if code == "UK" else code
+    for item in NO_CITY_COUNTRIES:
+        k = _nkey(item)
+        if not k:
+            continue
+        if k == "*" or k.upper() == code or k == _nkey(get_country_name(code)):
+            return True
+        al = _COUNTRY_ALIASES.get(k)
+        if al and al == code:
+            return True
+    return False
+
+
+def short_city(raw, ru):
+    """Ручное сокращение из CITY_SHORT (ищем и по исходному названию, и по русскому)."""
+    if not CITY_SHORT:
+        return ru
+    table = {_nkey(k): v for k, v in CITY_SHORT.items() if k}
+    for name in (raw, ru):
+        if name and _nkey(name) in table:
+            return table[_nkey(name)]
+    return ru
+
+
 def make_geo_name(country_code, city):
     flag = get_country_flag(country_code)
     country = get_country_name(country_code)
-    city = city_ru(city)
+    if no_city_for(country_code):
+        return f"{flag} {country}"
+    ru = city_ru(city)
+    city = short_city(city, ru)
     if city and city != country:
         return f"{flag} {country} — {city}"
     return f"{flag} {country}"
@@ -1811,19 +1896,39 @@ async def fetch_exit_geo(session):
     return None
 
 
+def _gemini_hit(buf):
+    """Есть ли в байтах страницы маркер «регион поддерживается»."""
+    return any(m.encode("utf-8") in buf for m in GEMINI_MARKERS) or bool(GEMINI_MARKER_RE.search(buf))
+
+
 async def check_gemini(session):
-    """True, если через прокси открывается Gemini (в HTML есть маркер «регион поддерживается»). Один повтор при обрыве."""
+    """True, если через прокси открывается Gemini (в HTML есть маркер «регион поддерживается»).
+    Страницу читаем потоком и останавливаемся, как только маркер найден. Повтор — только при обрыве/окне согласия."""
     to = aiohttp.ClientTimeout(total=GEMINI_TIMEOUT)
+    why = "обрыв / таймаут"
     for attempt in range(2):
         try:
             async with session.get(GEMINI_URL, headers=GEMINI_HEADERS, timeout=to) as resp:
                 if resp.status != 200:
+                    why = f"HTTP {resp.status}"
+                elif (resp.url.host or "").startswith("consent."):
+                    why = "окно согласия (consent)"
+                else:
+                    body = bytearray()
+                    async for chunk in resp.content.iter_chunked(64 * 1024):
+                        body += chunk
+                        if _gemini_hit(bytes(body[-(len(chunk) + 64):])):    # хвост + запас на стык чанков
+                            _gem_diag["маркер найден (Gemini доступен)"] += 1
+                            return True
+                        if len(body) >= GEMINI_READ_MAX:
+                            break
+                    _gem_diag["страница получена, маркера нет"] += 1       # регион не поддерживается или маркер изменился
                     return False
-                body = await resp.text(errors="ignore")
-            return any(m in body for m in GEMINI_MARKERS)
-        except Exception:
-            if attempt == 0:
-                await asyncio.sleep(0.5)
+        except Exception as e:
+            why = f"ошибка {type(e).__name__}"
+        if attempt == 0:
+            await asyncio.sleep(0.5)
+    _gem_diag[why] += 1
     return False
 
 
@@ -1917,6 +2022,84 @@ async def check_youtube(session):
         if attempt < YT_RETRIES:
             await asyncio.sleep(0.5)
     return False
+
+
+def speed_value(mbit):
+    """Мбит/с -> число в выбранных единицах (SPEED_UNIT)."""
+    return mbit / 8.0 if str(SPEED_UNIT).strip().lower() in ("mb", "mbyte", "mbytes", "мб") else mbit
+
+
+def speed_text(config):
+    """Скорость конфига числом для конца названия или ''."""
+    mbit = _speed.get(config)
+    if mbit is None:
+        return ""
+    v = speed_value(mbit)
+    return str(int(round(v))) if v >= 1 else "0"
+
+
+async def measure_speed(session):
+    """Скорость скачивания через туннель, Мбит/с (заголовки уже получены, т.е. без учёта рукопожатия) или None."""
+    for url in SPEED_TEST_URLS:
+        try:
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=SPEED_TEST_MAX_SEC + 10)) as resp:
+                if resp.status != 200:
+                    continue
+                got, t0 = 0, time.monotonic()
+                async for chunk in resp.content.iter_chunked(64 * 1024):
+                    got += len(chunk)
+                    if got >= SPEED_TEST_BYTES or time.monotonic() - t0 >= SPEED_TEST_MAX_SEC:
+                        break
+                dt = max(time.monotonic() - t0, 0.05)
+            if got >= 100_000:
+                return got * 8 / dt / 1e6
+        except Exception:
+            continue
+    return None
+
+
+_YT_AD_RE = re.compile(r'"(?:adPlacements|playerAds|adSlots)"\s*:\s*\[\s*\{')
+_YT_OK_RE = re.compile(r'"playabilityStatus"\s*:\s*\{\s*"status"\s*:\s*"OK"')
+
+
+async def check_youtube_noads(session):
+    """True — ролик открылся (плеер ответил OK), а рекламы в ответе плеера нет.
+    False — реклама есть. None — не определить (капча, «вы не бот», обрыв)."""
+    for attempt in range(2):
+        try:
+            async with session.get(YT_NOADS_URL, headers=YT_HEADERS,
+                                   timeout=aiohttp.ClientTimeout(total=YT_NOADS_TIMEOUT)) as resp:
+                if resp.status != 200 or "/sorry/" in str(resp.url) \
+                        or (resp.url.host or "").startswith("consent."):
+                    raise ValueError("нет доступа")
+                body = bytearray()
+                async for chunk in resp.content.iter_chunked(64 * 1024):
+                    body += chunk
+                    if len(body) >= YT_NOADS_READ:
+                        break
+            txt = bytes(body).decode("utf-8", "ignore")
+            if _YT_AD_RE.search(txt):
+                return False
+            if _YT_OK_RE.search(txt) and '"videoDetails"' in txt:
+                return True
+        except Exception:
+            pass
+        if attempt == 0:
+            await asyncio.sleep(0.5)
+    return None
+
+
+async def _extras(line, proxy):
+    """Скорость и «YouTube без рекламы» для лучших конфигов (отдельная сессия на новых соединениях)."""
+    timeout = aiohttp.ClientTimeout(total=XRAY_TEST_TIMEOUT + SPEED_TEST_MAX_SEC + YT_NOADS_TIMEOUT + 10)
+    connector = aiohttp_socks.ProxyConnector.from_url(proxy, force_close=True)
+    async with aiohttp.ClientSession(connector=connector, timeout=timeout) as sess:
+        mbit = await measure_speed(sess) if SPEED_TAG_ENABLED or YT_NOADS_CHECK else None
+        if mbit is not None:
+            _speed[line] = mbit
+        if YT_NOADS_CHECK and mbit is not None and speed_value(mbit) >= YT_NOADS_MIN_SPEED:
+            if await check_youtube_noads(sess):
+                _yt_noads[line] = True
 
 
 async def _tunnel_gate(proxy):
@@ -2106,13 +2289,20 @@ async def real_check(line):
         return _reject("прочая ошибка")
 
 
-async def light_check(line):
-    """Лёгкий повторный прогон (для подтверждения): только быстрый шлюз + тёплые запросы. -> мс или None."""
+async def light_check(line, extras=False):
+    """Лёгкий повторный прогон (для подтверждения): быстрый шлюз + тёплые запросы. -> мс или None.
+    extras=True (последний прогон) — ещё скорость и «YouTube без рекламы»."""
     try:
         async with running_core(line) as port:
             if port is None:
                 return None
-            gate = await _tunnel_gate(f"socks5://127.0.0.1:{port}")
+            proxy = f"socks5://127.0.0.1:{port}"
+            gate = await _tunnel_gate(proxy)
+            if gate is not None and extras and (SPEED_TAG_ENABLED or YT_NOADS_CHECK):
+                try:
+                    await _extras(line, proxy)
+                except Exception:
+                    pass
         if gate is None:
             return None
         _cold, warm, _fails = gate
@@ -3050,10 +3240,10 @@ async def confirm_best(session, items, want):
             t = _ru_pre[config] = asyncio.ensure_future(ru_eval(session, config))
         return await t
 
-    async def core_once(config):
+    async def core_once(config, extras=False):
         async with semaphore:
             try:
-                return await light_check(config)
+                return await light_check(config, extras)
             except Exception:
                 return None
 
@@ -3063,7 +3253,7 @@ async def confirm_best(session, items, want):
         for i in range(max(1, CONFIRM_RUNS)):
             if i:
                 await asyncio.sleep(CONFIRM_PAUSE)   # пауза вне семафора
-            lat = await core_once(config)
+            lat = await core_once(config, extras=(i == max(1, CONFIRM_RUNS) - 1))
             if lat is None or lat > MAX_PING_MS:
                 return None
             scores.append(lat)
@@ -3328,6 +3518,7 @@ async def main():
         items = []
         cascades = 0
         gemini_n = 0
+        yt_n = 0
 
         for config, latency in selected:
             if TARGET_COUNT and len(items) >= TARGET_COUNT:
@@ -3366,14 +3557,24 @@ async def main():
             if LTE_TAG_ENABLED and is_lte(config, ip):
                 final_name += f" {LTE_TAG}"             # 📶 белые списки
 
-            # Gemini — самым последним
+            # 📺 YouTube без рекламы (и скорость не ниже порога)
+            if YT_NOADS_CHECK and _yt_noads.get(config) \
+                    and speed_value(_speed.get(config, 0)) >= YT_NOADS_MIN_SPEED:
+                final_name += f" {YT_NOADS_TAG}"
+                yt_n += 1
+
+            # Gemini
             if GEMINI_CHECK and _gemini.get(config):
                 final_name += f" {GEMINI_TAG}"
                 gemini_n += 1
             if SOURCE_MARK_ENABLED:
                 tag = source_tag(config)
                 if tag:
-                    final_name += f" {tag}"                 # источник — в самом конце
+                    final_name += f" {tag}"                 # источник
+            if SPEED_TAG_ENABLED:
+                sp = speed_text(config)
+                if sp:
+                    final_name += f" {sp}"                  # скорость числом — в самом конце
 
             country_key = get_country_name(code) if code else "я_Неизвестно"
             items.append((country_key, rank_score(config, latency), rename_config(config, final_name)))
@@ -3382,7 +3583,12 @@ async def main():
                 print(f"    отобрано {len(items)}/{TARGET_COUNT or '∞'}")
 
         print(f"[i] Отобрано: {len(items)} (стран: {len(per_country)}, "
-              f"каскадов: {cascades}, Gemini {GEMINI_TAG}: {gemini_n})")
+              f"каскадов: {cascades}, Gemini {GEMINI_TAG}: {gemini_n}, YouTube без рекламы {YT_NOADS_TAG}: {yt_n}, "
+              f"со скоростью: {sum(1 for c, _ in selected if c in _speed)})")
+        if _gem_diag:
+            print(f"[i] Проверка Gemini {GEMINI_TAG} (по всем проверенным конфигам):")
+            for why, n in _gem_diag.most_common():
+                print(f"    {n:>5}  {why}")
 
         items.sort(key=lambda x: (x[0], x[1]))
         renamed = [line for _, _, line in items]
@@ -3431,7 +3637,7 @@ async def main():
         "### PizdukVPN Миксер ❄️",
         f"- Время: **{elapsed()}**",
         f"- В подписке: **{len(renamed)}** (закреплённых {len(pinned)})",
-        f"- Стран: {len(per_country)}, каскадов: {cascades}, Gemini {GEMINI_TAG}: {gemini_n}",
+        f"- Стран: {len(per_country)}, каскадов: {cascades}, Gemini {GEMINI_TAG}: {gemini_n}, YouTube без рекламы {YT_NOADS_TAG}: {yt_n}",
     ] + [f"- {n} × {reason}" for reason, n in _fail.most_common(5)])
 
 

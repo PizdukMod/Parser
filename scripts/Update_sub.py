@@ -50,6 +50,7 @@ SOURCES = [
     "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
     "https://tri.su/OAqD0", #Unlisted
     "https://gidroksi.fun/free",
+    "https://pozor.bond/sub/9jbdqalc2ut9", #Маруся ВПН
     "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_bs.txt",
     "https://gitverse.ru/api/repos/bikinitw22/apelsintel/raw/branch/main/alive_bl.txt",
     "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/spare",

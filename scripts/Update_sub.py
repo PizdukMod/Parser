@@ -43,6 +43,7 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 SOURCES = [
     "https://free.alphasubnet.ir:2097/sb349xx5ct8z1ap6/evr3zbw7esku9tov", #50гигов примерно удалить 22
     "https://sub.safecdn.eu.cc/sub",
+    "https://titan-bot.titannvpn.workers.dev/cky5m",
     "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
     "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
     "https://whitelist-free-zloy201107.apruxdomain.online/BS.txt",

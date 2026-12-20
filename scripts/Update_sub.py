@@ -244,7 +244,8 @@ GEMINI_OK_COUNTRIES = {                            # запасной крите
     "CH", "AT", "IE", "BE", "CZ", "LT", "LV", "EE", "RO", "BG", "PT", "IN", "BR", "MX", "NZ", "IL", "AE",
 }
 GEMINI_RETRIES = 2                                 # повтор при тайм-ауте / обрыве соединения
-GEMINI_TIMEOUT = 10.0
+GEMINI_TIMEOUT = 15.0
+GEMINI_READ_BYTES = 400_000                        # сколько байт страницы читаем (маркер региона лежит в начале HTML)
 GEMINI_BAD_WORDS_MAX_BODY = 40_000                 # «плохие слова» смотрим только в КОРОТКОЙ странице-заглушке: в полной странице
                                                    # Gemini такие фразы лежат среди локализованных строк ВСЕГДА (раньше из-за этого 🤖 не ставилась ни разу)
 GEMINI_TAG = "🤖"
@@ -2018,20 +2019,30 @@ async def check_gemini(session, loc=""):
     Тайм-аут и обрыв соединения — повтор (GEMINI_RETRIES), а не отказ.
     ВАЖНО: фразы вроде «isn't currently supported» есть в ПОЛНОЙ странице всегда (это строки интерфейса),
     поэтому слова-заглушки учитываются только в коротком ответе (GEMINI_BAD_WORDS_MAX_BODY)."""
-    to = aiohttp.ClientTimeout(total=GEMINI_TIMEOUT)
+    to = aiohttp.ClientTimeout(total=GEMINI_TIMEOUT, sock_connect=8, sock_read=6)
     country_ok = (loc or "").upper() in GEMINI_OK_COUNTRIES
     for attempt in range(1 + GEMINI_RETRIES):
+        buf = bytearray()
+        status, final = 0, ""
         try:
             async with session.get(GEMINI_URL, headers=GEMINI_HEADERS, timeout=to,
                                    allow_redirects=True) as r:
                 status, final = r.status, str(r.url).lower()
-                body = await r.text(errors="ignore")
+                try:                                   # страница тяжёлая: читаем только начало, обрыв на середине не страшен
+                    async for chunk in r.content.iter_chunked(32 * 1024):
+                        buf += chunk
+                        if len(buf) >= GEMINI_READ_BYTES:
+                            break
+                except Exception:
+                    pass
         except Exception:
-            if attempt < GEMINI_RETRIES:
-                await asyncio.sleep(0.5)
-                continue
-            _gem_why["сеть: тайм-аут / обрыв"] += 1
-            return False
+            if not status:
+                if attempt < GEMINI_RETRIES:
+                    await asyncio.sleep(0.5)
+                    continue
+                _gem_why["сеть: тайм-аут / обрыв (даже заголовки не пришли)"] += 1
+                return False
+        body = bytes(buf).decode("utf-8", errors="ignore")
         low = body.lower()
         if any(m in body for m in GEMINI_MARKERS):
             _gem_why["ок: маркер региона"] += 1
@@ -3813,6 +3824,20 @@ def is_plain_ss(line):
     return not str(method).startswith("2022-")
 
 
+def _effective_working(working):
+    """Сколько рабочих засчитываем для ранней остановки: страна с лимитом даёт не больше
+    лимит × EARLY_STOP_MULT. Иначе проверка останавливалась, набрав 300 «американцев» (они быстрее по TCP
+    и идут первыми), а остальные страны даже не проверялись — после лимита в подписке оставалось 10 конфигов."""
+    if not (MAX_PER_COUNTRY or MAX_PER_COUNTRY_DEFAULT):
+        return len(working)
+    n = Counter(country_of(c) for c, _ in working)
+    total = 0
+    for code, k in n.items():
+        cap = country_cap(code)
+        total += min(k, cap * max(1, EARLY_STOP_MULT)) if cap else k
+    return total
+
+
 async def check_all(candidates, session=None):
     """Проверяет конфиги через xray / sing-box.
     Возвращает (working, failed): working — список (config, score_ms),
@@ -3846,7 +3871,7 @@ async def check_all(candidates, session=None):
                 if (session is not None and RU_CHECK and _ru_nodes and config not in _ru_pre
                         and len(_ru_pre) < min(RU_MAX_CHECKS, RU_PREFETCH) and not config.startswith(HY2_SCHEMES)):
                     _ru_pre[config] = asyncio.ensure_future(ru_eval(session, config))   # не ждём конца проверки
-                if stop_at and len(working) >= stop_at and not stop_event.is_set():
+                if stop_at and not stop_event.is_set() and _effective_working(working) >= stop_at:
                     stop_event.set()
                     print(f"    проверено {done}/{total} ✓{len(working)} — хватит, стоп")
                     return

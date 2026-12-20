@@ -44,6 +44,19 @@ GEMINI_REMARKS = "🤖 Автовыбор Gemini 🤖"
 GEMINI204_REMARKS = "🤖 Автовыбор Gemini204 🤖"
 GEMINI204_PROBE_URL = "https://gemini.google.com/generate_204"
 
+# 🤖📺 Автовыбор ЮГ: конфиги с YT / AI в названии или со смайликами 🤖 📺.
+YG_REMARKS = '🤖📺 Автовыбор ЮГ 📺🤖'
+
+# Автовыборы по сервисам: берутся ВСЕ конфиги подписки, отличается только адрес проверки.
+TIKTOK_REMARKS = '🎵 Автовыбор TikTok 🎵'
+TIKTOK_PROBE_URL = "https://www.tiktok.com/"
+INSTAGRAM_REMARKS = '📷 Автовыбор Instagram 📷'
+INSTAGRAM_PROBE_URL = "https://www.instagram.com/"
+TELEGRAM_REMARKS = '💬 Автовыбор Telegram 💬'
+TELEGRAM_PROBE_URL = "https://web.telegram.org/"
+MAX_REMARKS = '🤡 Автовыбор Макс 🤡'
+MAX_PROBE_URL = "https://max.ru/"
+
 # Автовыборы по странам: страна определяется по флагу-эмодзи в названии конфига.
 COUNTRY_AUTOSELECTS = True
 # Минимум серверов в стране, чтобы делать для неё автовыбор (1 = для любой).
@@ -985,18 +998,32 @@ def main():
     add(outs["vless"], VLESS_REMARKS)
     add(outs["hy2"], HY2_REMARKS)  # только если Hy2 есть в подписке
 
-    # Автовыборы Gemini по названию конфигурации.
-    gemini = [o for o in all_out if is_gemini(used_tags.get(o["tag"], ""))]
-    add(gemini, GEMINI_REMARKS)
-    add(gemini, GEMINI204_REMARKS, GEMINI204_PROBE_URL)
-
-    # Протоколы и YouTube (только для "чёрных" списков)
+    # Протоколы (только для "чёрных" списков)
     if EXTRA_AUTOSELECTS:
         for proto, title in PROTO_TITLES:
             add(outs[proto], f"{PROTO_FLAG} Автовыбор {title}")
+
+    # 🤖📺 ЮГ: YT / AI в названии или смайлики 🤖 📺
+    yg = [o for o in all_out
+          if is_youtube(used_tags[o["tag"]]) or is_gemini(used_tags[o["tag"]])]
+    add(yg, YG_REMARKS)
+
+    # YouTube: по названию; 204 - все конфиги подписки
+    if EXTRA_AUTOSELECTS:
         yt = [o for o in all_out if is_youtube(used_tags[o["tag"]])]
         add(yt, YT_REMARKS)
-        add(yt, YT204_REMARKS, YT204_PROBE_URL)
+    add(all_out, YT204_REMARKS, YT204_PROBE_URL)
+
+    # Gemini (ниже YouTube): по названию; 204 - все конфиги подписки
+    gemini = [o for o in all_out if is_gemini(used_tags[o["tag"]])]
+    add(gemini, GEMINI_REMARKS)
+    add(all_out, GEMINI204_REMARKS, GEMINI204_PROBE_URL)
+
+    # Сервисы: все конфиги, проверка по домену сервиса
+    add(all_out, TIKTOK_REMARKS, TIKTOK_PROBE_URL)
+    add(all_out, INSTAGRAM_REMARKS, INSTAGRAM_PROBE_URL)
+    add(all_out, TELEGRAM_REMARKS, TELEGRAM_PROBE_URL)
+    add(all_out, MAX_REMARKS, MAX_PROBE_URL)
 
     # Автовыборы по странам (флаг в названии конфига)
     if COUNTRY_AUTOSELECTS:

@@ -246,8 +246,10 @@ GEMINI_OK_COUNTRIES = {                            # запасной крите
     "US", "CA", "GB", "DE", "NL", "FR", "FI", "SE", "NO", "DK", "PL", "JP", "SG", "KR", "AU", "IT", "ES",
     "CH", "AT", "IE", "BE", "CZ", "LT", "LV", "EE", "RO", "BG", "PT", "IN", "BR", "MX", "NZ", "IL", "AE",
 }
-GEMINI_RETRIES = 1                                 # повтор при тайм-ауте / обрыве соединения
-GEMINI_TIMEOUT = 7.0
+GEMINI_RETRIES = 2                                 # повтор при тайм-ауте / обрыве соединения
+GEMINI_TIMEOUT = 10.0
+GEMINI_BAD_WORDS_MAX_BODY = 40_000                 # «плохие слова» смотрим только в КОРОТКОЙ странице-заглушке: в полной странице
+                                                   # Gemini такие фразы лежат среди локализованных строк ВСЕГДА (раньше из-за этого 🤖 не ставилась ни разу)
 GEMINI_TAG = "🤖"
 GEMINI_HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -480,6 +482,13 @@ CF_TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
 # Выходы в этих странах отбрасываются (для ЧС-подписки выход в РФ обычно бесполезен).
 # Пример: {"RU", "BY"}. Пусто = не фильтровать. Закреплённых это не касается.
 EXCLUDE_EXIT_COUNTRIES = set()
+
+# --- Лимит конфигов по странам выхода (чтобы одна страна, обычно США, не занимала пол-подписки) ---
+# {"US": 6} — не больше 6 конфигов с выходом в США; остальное место займут другие страны.
+# Закреплённые (PINNED_CONFIGS) в лимит не входят. Пусто {} и MAX_PER_COUNTRY_DEFAULT = 0 — без ограничений.
+# Код страны — двухбуквенный (US, DE, NL, FI ...). Страны, которых нет в словаре, берут MAX_PER_COUNTRY_DEFAULT.
+MAX_PER_COUNTRY = {"US": 6}
+MAX_PER_COUNTRY_DEFAULT = 0     # 0 = без лимита для остальных стран (например 12 — не больше 12 на страну)
 
 # --- Реальная проверка выходного IP ---
 # Через каждый прокси спрашиваем у IP-эхо сервисов (параллельно), какой у нас IP.
@@ -2002,12 +2011,18 @@ async def fetch_trace(session, timeout=8.0):
         return None
 
 
+_gem_why = Counter()        # почему Gemini не засчитан (для сводки в конце лога)
+
+
 async def check_gemini(session, loc=""):
     """True, если Gemini доступен с выходного IP прокси.
-    Маркер «регион поддерживается» -> True; маркер «закрыт» / страница-заглушка -> False;
-    маркера нет (Google поменял вёрстку) -> страница открылась и страна выхода в GEMINI_OK_COUNTRIES.
-    Тайм-аут и обрыв соединения — повтор (GEMINI_RETRIES), а не отказ."""
+    Маркер «регион поддерживается» -> True; маркер «закрыт» / редирект на FAQ / короткая заглушка -> False;
+    маркера нет (Google поменял вёрстку) -> страница открылась (200) и страна выхода в GEMINI_OK_COUNTRIES.
+    Тайм-аут и обрыв соединения — повтор (GEMINI_RETRIES), а не отказ.
+    ВАЖНО: фразы вроде «isn't currently supported» есть в ПОЛНОЙ странице всегда (это строки интерфейса),
+    поэтому слова-заглушки учитываются только в коротком ответе (GEMINI_BAD_WORDS_MAX_BODY)."""
     to = aiohttp.ClientTimeout(total=GEMINI_TIMEOUT)
+    country_ok = (loc or "").upper() in GEMINI_OK_COUNTRIES
     for attempt in range(1 + GEMINI_RETRIES):
         try:
             async with session.get(GEMINI_URL, headers=GEMINI_HEADERS, timeout=to,
@@ -2018,19 +2033,34 @@ async def check_gemini(session, loc=""):
             if attempt < GEMINI_RETRIES:
                 await asyncio.sleep(0.5)
                 continue
+            _gem_why["сеть: тайм-аут / обрыв"] += 1
             return False
         low = body.lower()
         if any(m in body for m in GEMINI_MARKERS):
+            _gem_why["ок: маркер региона"] += 1
             return True
-        if any(m in body for m in GEMINI_NO_MARKERS) or any(w in low for w in GEMINI_BAD_WORDS):
+        if any(m in body for m in GEMINI_NO_MARKERS):
+            _gem_why["закрыто: маркер «регион закрыт»"] += 1
             return False
-        if status != 200 or "/faq" in final:
+        if "/faq" in final or "unavailable" in final or status in (403, 451):
+            _gem_why["закрыто: редирект / отказ"] += 1
             return False
-        if len(body) < 20000 or "gemini" not in low:      # заглушка / обрезанный ответ — ещё раз
+        if len(body) < GEMINI_BAD_WORDS_MAX_BODY and any(w in low for w in GEMINI_BAD_WORDS):
+            _gem_why["закрыто: страница-заглушка"] += 1
+            return False
+        if status != 200:
+            _gem_why[f"статус {status}"] += 1
+            return False
+        if len(body) < 3000:                               # обрезанный ответ — ещё раз
             if attempt < GEMINI_RETRIES:
                 continue
+            _gem_why["короткий ответ"] += 1
             return False
-        return (loc or "").upper() in GEMINI_OK_COUNTRIES
+        if country_ok:
+            _gem_why["ок: страница открылась, страна в списке"] += 1
+            return True
+        _gem_why["нет маркера, страна не в списке"] += 1
+        return False
     return False
 
 
@@ -3966,6 +3996,33 @@ def ru_failed(config):
         return False
 
 
+def country_of(config):
+    """Страна выхода (Cloudflare trace из проверки) или '' — для лимита по странам."""
+    return (_trace_loc.get(config) or "").upper()
+
+
+def country_cap(code):
+    if not code:
+        return 0
+    return int(MAX_PER_COUNTRY.get(code, MAX_PER_COUNTRY_DEFAULT) or 0)
+
+
+def apply_country_cap(items):
+    """Страховка на итоговый список [(config, балл)]: не больше лимита на страну (порядок сохраняется)."""
+    if not (MAX_PER_COUNTRY or MAX_PER_COUNTRY_DEFAULT):
+        return items
+    n, out = Counter(), []
+    for it in items:
+        code = country_of(it[0])
+        cap = country_cap(code)
+        if cap and n[code] >= cap:
+            _reject("лимит на страну (MAX_PER_COUNTRY)")
+            continue
+        n[code] += 1
+        out.append(it)
+    return out
+
+
 async def select_best(session, items):
     use_ru = RU_CHECK
     if use_ru:
@@ -4035,17 +4092,39 @@ async def select_best(session, items):
         else:
             good.append((config, avg))
 
-    idx = 0
-    while idx < len(items) and not enough():
+    pending = list(items)
+    seen_n = 0
+    cap_on = bool(MAX_PER_COUNTRY or MAX_PER_COUNTRY_DEFAULT)
+    while pending and not enough():
         if over_budget(0.9):
             print(f"    [{elapsed()}] бюджет времени — отбор остановлен: берём найденное")
             break
         need = max(1, TARGET_COUNT - len(good))
-        chunk = items[idx: idx + need + CONFIRM_SPARE]
-        idx += len(chunk)
+        size = need + CONFIRM_SPARE
+        chunk, rest, quota = [], [], Counter()
+        have = Counter(country_of(c) for c, _ in good + weak + held)    # уже подтверждено по странам
+        for c, sc in pending:
+            if len(chunk) >= size:
+                rest.append((c, sc))
+                continue
+            code = country_of(c)
+            cap = country_cap(code) if cap_on else 0
+            if cap:
+                if have[code] >= cap:                   # лимит страны уже набран подтверждёнными — выбрасываем
+                    _reject("лимит на страну (MAX_PER_COUNTRY)")
+                    continue
+                if have[code] + quota[code] >= cap:     # места заняты теми, кто сейчас проверяется — оставим на потом
+                    rest.append((c, sc))
+                    continue
+                quota[code] += 1
+            chunk.append((c, sc))
+        pending = rest
+        if not chunk:
+            break
+        seen_n += len(chunk)
         await asyncio.gather(*(one(c, s) for c, s in chunk))
         print(f"    [{elapsed()}] подтверждено {len(good)}/{TARGET_COUNT} (+частично {len(weak)}) "
-              f"(просмотрено {idx}/{len(items)}; из РФ: проверено {st['checked']}, "
+              f"(просмотрено {seen_n}/{len(items)}; из РФ: проверено {st['checked']}, "
               f"мертво {st['dead']}, неизвестно {st['unknown']})")
 
     if held and over_budget(0.95):                 # времени нет — не повторяем запросы, «неизвестные» в запас
@@ -4107,6 +4186,11 @@ async def select_best(session, items):
         result += extra
         print(f"[i] Вернул отсеянных check-host'ом ({'он ненадёжен' if not ru_trusted() else 'иначе подписка пуста'}): "
               f"{len(extra)}")
+    result = apply_country_cap(result)
+    if MAX_PER_COUNTRY or MAX_PER_COUNTRY_DEFAULT:
+        cnt = Counter(country_of(c) or "?" for c, _ in result)
+        print("[i] По странам выхода (лимит " + ", ".join(f"{k} ≤ {v}" for k, v in MAX_PER_COUNTRY.items())
+              + f"): " + ", ".join(f"{k} {v}" for k, v in cnt.most_common(8)))
     return result
 
 
@@ -4582,6 +4666,11 @@ async def main():
     if _fail:
         print("\n[i] Причины отказов (подсказка, какой порог ослабить):")
         for reason, n in _fail.most_common():
+            print(f"    {n:>5}  {reason}")
+
+    if GEMINI_CHECK and _gem_why:
+        print(f"\n[i] Gemini {GEMINI_TAG}: итоги проверок (по всем прогонам):")
+        for reason, n in _gem_why.most_common():
             print(f"    {n:>5}  {reason}")
 
     if _soft:

@@ -42,7 +42,7 @@ SOURCES = [
     "https://raw.githubusercontent.com/Buffetbarko/Universal-Proxy-Config-Parser-/main/blacklist_vpn.txt",
     "https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt",
     # Слитые
-    "https://mifa.world/bitrex",   # MIFA: реальная ссылка берётся из поста t.me/mifa_world/42161 (см. resolve_mifa)
+    "https://mifa.world/bitrex",   # MIFA: свежая ссылка берётся из поста (см. resolve_mifa)
     # плохие (много не рабочих или просто плохие)
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
@@ -2676,41 +2676,12 @@ def short_name(url):
 
 
 # ============================================================
-# MIFA — ссылка берётся автоматически из поста в Telegram (меняется каждый день).
-# В посте «защита от ботов»: ребус, ответ-слово = путь ссылки (https://mifa.world/<ответ>).
-# Скрипт собирает кандидатов (ответ из MIFA_ANSWER, ссылки и слова из поста и из
-# сообщения в чате с подсказкой) и берёт первого, у кого реально отдаются конфиги.
-# Ответ на сегодня можно подставить без правки кода: переменная окружения MIFA_ANSWER.
-# ============================================================
-
-MIFA_KEY = "https://mifa.world/lightning"          # ключ в SOURCES (метка эмодзи привязана к нему)
-MIFA_HOST = "https://mifa.world"
+# MIFA — ссылка меняется, берётся готовой из поста в Telegram (https://mifa.world/<...>).
+MIFA_KEY = "https://mifa.world/bitrex"   # ключ в SOURCES и запасная ссылка, если в посте её нет
 MIFA_POST_URLS = (
     "https://t.me/mifa_world/42161?embed=1&mode=tme",
-    "https://t.me/s/mifa_world?before=42162",
+    "https://t.me/s/mifa_world/42161",
 )
-MIFA_ANSWER = os.environ.get("MIFA_ANSWER", "stellar").strip().lower().strip("/")   # ответ ребуса на сегодня
-MIFA_KNOWN = ("stellar", "space", "lightning")
-# Смысловые поля эмодзи из ребуса (⭐ → ??? → ✨): ответ — слово, связанное по смыслу с ними.
-# Эмодзи из поста сопоставляются со списками слов; новые слова/эмодзи добавляй сюда.
-MIFA_THEMES = {
-    "⭐": "stellar star stars starry astral celestial cosmic cosmos galaxy nova supernova stardust starlight "
-          "starlit starry constellation orbit planet comet meteor sky heaven universe space lunar solar sun moon night",
-    "🌟": "stellar star shining bright radiant brilliant glowing luminous starlight",
-    "✨": "sparkle sparkling sparkles glitter glittering glimmer shimmer shimmering twinkle twinkling shine shiny "
-          "glow glowing gleam magic magical dazzle dazzling radiant brilliant luminous stardust",
-    "💫": "dizzy stardust cosmic orbit swirl",
-    "🌙": "moon lunar night midnight crescent",
-    "☀": "sun solar sunny sunrise sunshine",
-    "🔥": "fire flame blaze burn burning inferno",
-    "⚡": "lightning thunder electric spark storm bolt",
-    "❄": "snow frost winter icy frozen snowflake",
-    "🌈": "rainbow colorful spectrum",
-    "💎": "diamond gem crystal jewel",
-}
-MIFA_MAX_TRIES = 120
-MIFA_PARALLEL = 8
-MIFA_STOP_WORDS = {"https", "http", "mifa", "world", "telegram", "widget", "message", "views", "text", "link"}
 _mifa_cache = {}
 
 
@@ -2726,87 +2697,32 @@ async def _mifa_get_text(session, url, attempt=0):
         return ""
 
 
-def _mifa_message_text(raw):
-    """Текст сообщения из HTML-виджета Telegram (без скриптов и стилей)."""
-    parts = re.findall(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', raw, flags=re.S)
-    body = "\n".join(parts) if parts else re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)
-    body = re.sub(r"(?i)<br\s*/?>", "\n", body)
-    body = re.sub(r"<[^>]+>", " ", body)
-    return html_lib.unescape(body)
-
-
-def _mifa_candidates(*texts):
-    cands = [MIFA_ANSWER]
-    for text in texts:                                   # 1) ссылки mifa.world/<слово> прямо из текста
-        cands += [m.lower() for m in re.findall(r"mifa\.world/([A-Za-z0-9_-]{2,40})", text)]
-    for text in texts:                                   # 2) любые латинские слова из поста/чата
-        cands += re.findall(r"\b[a-z]{4,14}\b", text.lower())
-    for text in texts:                                   # 3) смысловые слова по эмодзи из текста поста
-        for emo, words in MIFA_THEMES.items():
-            if emo in text:
-                cands += words.split()
-    cands += list(MIFA_KNOWN)
-    for words in MIFA_THEMES.values():                   # 4) в конце — всё остальное из словаря
-        cands += words.split()
-    out = []
-    for c in cands:
-        c = c.strip().strip("/")
-        if c and c not in out and c not in MIFA_STOP_WORDS:
-            out.append(c)
-    return out[:MIFA_MAX_TRIES]
+def _mifa_link_from_post(raw):
+    """Первая ссылка mifa.world/... из нужного поста (из текста или из гиперссылки)."""
+    start = raw.find('data-post="mifa_world/42161"')
+    if start < 0:
+        return None
+    end = raw.find('data-post="', start + 10)         # не залезаем в соседние посты
+    block = raw[start:end] if end > 0 else raw[start:]
+    parts = re.findall(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', block, flags=re.S)
+    m = re.search(r"mifa\.world/([A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)", html_lib.unescape(" ".join(parts)))
+    return f"https://mifa.world/{m.group(1)}" if m else None
 
 
 async def resolve_mifa(session):
-    """Возвращает рабочий URL подписки MIFA (или старый MIFA_KEY, если ничего не подошло)."""
-    if "url" in _mifa_cache:
-        return _mifa_cache["url"]
-
-    post_text = ""
-    for u in MIFA_POST_URLS:
-        raw = await _mifa_get_text(session, u)
-        if raw:
-            txt = _mifa_message_text(raw)
-            if "mifa" in txt.lower() or "промо" in txt.lower():
-                post_text = txt
+    """Ссылка MIFA из поста; если не нашлась — MIFA_KEY."""
+    if "url" not in _mifa_cache:
+        link = None
+        for u in MIFA_POST_URLS:
+            link = _mifa_link_from_post(await _mifa_get_text(session, u))
+            if link:
                 break
-    if post_text:
-        print(f"[i] MIFA: пост получен ({len(post_text)} симв.)")
-    else:
-        print("[!] MIFA: пост не скачался — пробую известные ответы")
-
-    chat_text = ""
-    m = re.search(r"https?://t\.me/(mifa_world)/(\d+)/(\d+)", post_text)   # сообщение в чате с подсказкой
-    if m:
-        for u in (f"https://t.me/{m.group(1)}/{m.group(3)}?embed=1&mode=tme",                      # сообщение группы по id
-                  f"https://t.me/{m.group(1)}/{m.group(2)}/{m.group(3)}?embed=1&mode=tme"):        # с номером темы
-            raw = await _mifa_get_text(session, u)
-            if raw:
-                chat_text = _mifa_message_text(raw)
-                if chat_text.strip():
-                    break
-
-    cands = _mifa_candidates(post_text, chat_text)
-    print(f"[i] MIFA: кандидатов для ребуса: {len(cands)}")
-
-    async def probe(cand):
-        url = f"{MIFA_HOST}/{cand}"
-        raw = await _mifa_get_text(session, url)
-        if raw and (extract_lines(raw) or json_to_links(raw)):
-            return url
-        return None
-
-    for i in range(0, len(cands), MIFA_PARALLEL):          # пачками, по порядку приоритета
-        batch = cands[i:i + MIFA_PARALLEL]
-        found = [u for u in await asyncio.gather(*(probe(c) for c in batch)) if u]
-        if found:
-            print(f"[i] MIFA: рабочая ссылка {found[0]}")
-            _mifa_cache["url"] = found[0]
-            return found[0]
-
-    print(f"[!] MIFA: ни один ответ не подошёл (последний известный: {MIFA_ANSWER}). "
-          f"Задай новый: переменная окружения MIFA_ANSWER=<слово>")
-    _mifa_cache["url"] = MIFA_KEY
-    return MIFA_KEY
+        if link:
+            print(f"[i] MIFA: ссылка из поста {link}")
+        else:
+            print(f"[!] MIFA: в посте нет ссылки, беру запасную {MIFA_KEY}")
+        _mifa_cache["url"] = link or MIFA_KEY
+    return _mifa_cache["url"]
 
 
 async def fetch_source(session, url):

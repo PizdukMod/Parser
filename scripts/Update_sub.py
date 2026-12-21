@@ -41,6 +41,7 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 # ============================================================
 
 SOURCES = [
+    "raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/2day", #2дня
     "https://itgshop.itgyounes.ir:8000/sub/djMsNDg5LDE3OTc4NTE3MTY.pXbkJU1_i6U8Y9cPlHwd0MXKxnZrU2sK4DT7CwjH6BQ", #22-23 удалить
     "https://sub.safecdn.eu.cc/sub",
     "https://raw.githubusercontent.com/korol5028/Korol-vpn-/refs/heads/main/sub.json", #франки #21

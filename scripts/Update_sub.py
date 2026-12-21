@@ -56,6 +56,7 @@ SOURCES = [
     "https://gitverse.ru/api/repos/bikinitw22/apelsintel/raw/branch/main/alive_bl.txt",
     "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/spare",
     "https://bit.ly/4AoghTE",
+    "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
     "https://zero-sub-vpn-f7zn.vercel.app/api/sub?key=bunker2026", #будто таже улитка но от другого владельца
     "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
     "https://pieprojectlab.s.gy/PieProjectFastMain",

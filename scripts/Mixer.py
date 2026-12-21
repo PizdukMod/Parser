@@ -42,8 +42,7 @@ SOURCES = [
     "https://raw.githubusercontent.com/Buffetbarko/Universal-Proxy-Config-Parser-/main/blacklist_vpn.txt",
     "https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt",
     # Слитые
-    "https://hhhhh.apruxdomain.lol:29464/wF1wCqz2PQx3/GXktFT3qryRw5UECo22UEqQX", #до 22 декабря или раньше сдохнет
-    "https://mifa.world/proton",   # MIFA: реальная ссылка берётся из поста t.me/mifa_world/42161 (см. resolve_mifa)
+    "https://mifa.world/bitrex",   # MIFA: реальная ссылка берётся из поста t.me/mifa_world/42161 (см. resolve_mifa)
     # плохие (много не рабочих или просто плохие)
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
@@ -62,7 +61,10 @@ SOURCES = [
     "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/main",
     "https://raw.githubusercontent.com/korol5028/5dgg36ggoq7/refs/heads/main/output/happ.json",
     # Из чс
-    "https://sub.safecdn.eu.cc/sub", #SafeVPN
+    "https://itgshop.itgyounes.ir:8000/sub/djMsNDg5LDE3OTc4NTE3MTY.pXbkJU1_i6U8Y9cPlHwd0MXKxnZrU2sK4DT7CwjH6BQ", #22-23 удалить
+    "https://sub.safecdn.eu.cc/sub",
+    "https://raw.githubusercontent.com/korol5028/Korol-vpn-/refs/heads/main/sub.json", #франки #21
+    "https://titan-bot.titannvpn.workers.dev/cky5m",
     "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
     "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
     "https://whitelist-free-zloy201107.apruxdomain.online/BS.txt",
@@ -70,19 +72,23 @@ SOURCES = [
     "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
     "https://tri.su/OAqD0", #Unlisted
     "https://gidroksi.fun/free",
+    "https://pozor.bond/sub/bf49b9e66c5d4edc8486", #Маруся ВПН 21 декабря добавлен
     "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_bs.txt",
     "https://gitverse.ru/api/repos/bikinitw22/apelsintel/raw/branch/main/alive_bl.txt",
     "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/spare",
     "https://bit.ly/4AoghTE",
-    "https://pozor.bond/sub/zero", #будто таже улитка но от другого владельца
+    "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
+    "https://zero-sub-vpn-f7zn.vercel.app/api/sub?key=bunker2026", #будто таже улитка но от другого владельца
     "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
     "https://pieprojectlab.s.gy/PieProjectFastMain",
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09",
     "https://tgmansion.fun/sub/1d6deaf2f7e50f09/wl",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
     "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl",
-    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",]
-
+    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
+    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
+    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2MV3xDg5XkcrmIUvyHTMqwbOxhOon8lDaA9jMhqghUft",
+]
 
 # ============================================================
 # МЕТКИ ИСТОЧНИКОВ — эмодзи в КОНЦЕ названия конфига показывает, откуда он взят

@@ -1638,6 +1638,26 @@ def build_outbound(line):
     return None
 
 
+def _to_current_xray(outbound):
+    """Новый Xray не принимает vnext/servers-массивы и allowInsecure — приводим к плоскому формату."""
+    st = dict(outbound.get("settings") or {})
+    for key in ("vnext", "servers"):
+        items = st.pop(key, None)
+        if items:
+            server = dict(items[0])
+            users = server.pop("users", None)
+            st.update(server)
+            if users:
+                st.update(users[0])
+    stream = dict(outbound.get("streamSettings") or {})
+    if "tlsSettings" in stream:
+        stream["tlsSettings"] = {k: v for k, v in stream["tlsSettings"].items() if k != "allowInsecure"}
+    res = dict(outbound, settings=st)
+    if stream:
+        res["streamSettings"] = stream
+    return res
+
+
 def build_core_config(line, port):
     """Выбирает ядро и строит конфиг с SOCKS-входом на 127.0.0.1:port.
     Возвращает (бинарник, конфиг) или None."""
@@ -1665,7 +1685,7 @@ def build_core_config(line, port):
             "protocol": "socks",
             "settings": {"udp": False},
         }],
-        "outbounds": [outbound],
+        "outbounds": [_to_current_xray(outbound)],
     }
 
 
@@ -1805,7 +1825,7 @@ async def running_core(line):
             with os.fdopen(lfd, "wb") as lf:
                 proc = await asyncio.create_subprocess_exec(
                     binary, "run", "-c", tmp_path,
-                    stdout=asyncio.subprocess.DEVNULL,
+                    stdout=lf,                      # Xray пишет причину падения именно в stdout
                     stderr=lf,
                 )
             ok = await wait_local_port(proc, port, XRAY_STARTUP_TIMEOUT)

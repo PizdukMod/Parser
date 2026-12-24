@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-# PizdukVPN «ЧС» ❄️ — сбор, проверка и публикация подписки (output/sub.txt)
-# Проверка (под РФ): TCP -> ядро (туннель, keep-alive, залп, выходной IP) -> YouTube (жёстко) + Telegram (мягко) ->
-# «глубокая» загрузка (ловит обрыв данных после ~16 КБ и троттлинг ТСПУ до единиц КБ/с; заодно даёт скорость
-# для ранжирования — быстрые выше, медленные ниже, без отдельного этапа замера) ->
-# замер скорости (отдельный этап; сейчас выключен: MIN_SPEED_MBPS = 0) -> check-host из РФ (мягко: калибровка, штрафы, предохранитель) ->
-# 2 повторных прогона с паузой (YouTube + глубокая загрузка + контроль «плывущего» пинга; в последнем — «длинный поток» ~6 с:
-# ловит периодические обрывы и душение, которые короткие запросы не видят) -> история стабильности (output/health.json).
-# До проверки: фильтр мусорных адресов (локальные IP / служебные имена / битые порты). На раннере в РФ проверка строже
-# (Telegram и «длинный поток» — жёстко, без мягкого прощения), потому что там блокировки видны по-настоящему.
-# На российском раннере (авто-определение) check-host не нужен: всё проверяется напрямую из РФ.
-# Лимиты: check-host идёт ТОЛЬКО по лучшим после dedupe (RU_PREFETCH=0), ~4 запроса на проверку, бюджет запросов,
-# стоп новых проверок по времени (RU_TIME_FRAC) и кэш вердиктов между запусками (RU_CACHE_FILE).
+# PizdukVPN «ЧС» ❄️
 
 import asyncio
 import aiohttp
@@ -478,18 +467,6 @@ COLD_MAX_MS = 4500          # 0 = не проверять
 QUICK_RETRY = True          # быстрый шлюз: одна повторная попытка (маршрут США→мир нестабилен)
 TCP_RETRIES = 1             # повтор TCP-проверки (флапы маршрута США→сервер)
 
-# «Только для РФ»: серверы, не ответившие из США по TCP (белые списки, вход открыт лишь для РФ),
-# проверяются с российских узлов check-host.net. Прошедшие идут в подписку после проверенных.
-# ВНИМАНИЕ: такие конфиги ядром не проверяются (из США до них не достучаться), т.е. YouTube и скорость
-# для них НЕ проверены. Для строгой подписки оставь False; True — вернуть прежнее поведение.
-RU_RESCUE = False
-RU_RESCUE_MAX = 150          # сколько таких конфигов отправить в check-host за запуск
-RU_RESCUE_QUOTA = 10        # сколько мест в подписке гарантировано им (если проверенных мало — больше)
-RU_RESCUE_MIN_OK = 3        # «спасённым» нужно больше узлов РФ, чем проверенным (они не прошли ядро)
-RU_RESCUE_RECHECK = True    # повторная проверка «спасённых» через паузу (отсев «мигающих»)
-RU_RESCUE_RECHECK_PAUSE = 10.0
-RU_RESCUE_BASE_MS = 1500    # базовый балл (они не проверены ядром, идут после проверенных)
-
 # --- Проверка «из России» (check-host.net) ---
 # Раньше это был жёсткий фильтр «3 из 5 узлов должны достучаться» — на практике он убивал почти все
 # конфиги (узлы check-host мёртвые/в лимитах, 429, GitHub-раннер режется). Теперь:
@@ -501,7 +478,7 @@ RU_RESCUE_BASE_MS = 1500    # базовый балл (они не провер�
 #   • предохранитель: если «мёртвыми» оказалось > RU_VALVE_MAX_DEAD проверенных — check-host
 #     признаётся ненадёжным, отсев выключается, отсеянные возвращаются;
 #   • подписка никогда не остаётся пустой: меньше RU_MIN_KEEP — добираем отсеянными (с штрафом).
-RU_CHECK = True
+RU_CHECK = os.environ.get("RU_CHECK", "0").strip() == "1"   # старый check-host (только TCP); заменён на Globalping
 CHECK_HOST_API = "https://check-host.net"
 RU_NODES_MAX = 5            # сколько российских узлов использовать (до калибровки)
 RU_MIN_OK = 2               # «хорошо»: столько узлов должны достучаться (если ответивших меньше — все они)
@@ -525,6 +502,23 @@ RU_CALIB_MIN_RATE = 0.5     # доля закреплённых, которая 
 RU_VALVE_MIN = 25           # предохранитель включается после стольких проверок
 RU_VALVE_MAX_DEAD = 0.6     # «мёртвых» больше этой доли — check-host ненадёжен
 RU_MIN_KEEP = 20            # меньше стольких после отбора — добираем отсеянными
+
+# --- Проверка из РФ через Globalping (пробы в домашних сетях российских провайдеров) ---
+# TLS / Reality: HTTPS-запрос на сервер конфига с его SNI — видит блокировку IP, порта и SNI.
+# Остальное: TCP-пинг. Обрыв после ~16 КБ и сам протокол VPN этим НЕ проверяются.
+# Наружу уходят только адрес, порт и SNI (без uuid и паролей); замеры в Globalping публичные.
+# Токен (бесплатно, dash.globalping.io) поднимает лимит с 250 до 500 тестов в час.
+GP_CHECK = os.environ.get("GP_CHECK", "1").strip() != "0"
+GP_API = "https://api.globalping.io/v1/measurements"
+GP_TOKEN = os.environ.get("GLOBALPING_TOKEN", "").strip()
+GP_PROBES = 2                 # проб из РФ на один сервер (1 проба = 1 тест лимита)
+GP_BUDGET = int(os.environ.get("GP_BUDGET", "480" if GP_TOKEN else "240"))
+GP_CONCURRENCY = 5
+GP_SPARE = 20                 # сколько прошедших набрать сверх TARGET_COUNT
+GP_PARTIAL_PENALTY_MS = 600
+GP_UNCHECKED_PENALTY_MS = 300
+GP_VALVE_MIN = 20             # предохранитель: после стольких вердиктов...
+GP_VALVE_MAX_DEAD = 0.75      # ...если «мёртвых» больше этой доли — не отсеиваем, а только понижаем
 
 # --- Лимиты (check-host.net и время CI) ---
 # check-host.net ограничивает частоту запросов (429). Раньше на каждый конфиг уходило 1 запрос + до 14 опросов
@@ -656,7 +650,6 @@ ON_RU = False                        # итог: True — проверка ид�
 if CANDIDATES_URL:                   # второй этап уже идёт с российского узла
     RU_RUNNER = True
     RU_CHECK = False
-    RU_RESCUE = False
 
 PROTOCOLS = (
     "vless://", "vmess://", "trojan://", "ss://",
@@ -684,7 +677,6 @@ _src_of = defaultdict(list) # ключ конфига -> источники, г�
 _ru_ms = {}                 # host:port -> средний пинг с российских узлов (мс)
 _siblings = defaultdict(list)   # settings_key -> запасные конфиги (те же настройки, другой uuid/пароль)
 _infra_failed = set()       # конфиги, упавшие из-за перегрузки раннера (не вина сервера — в историю не пишем)
-_rescued = set()            # конфиги, недоступные из США, но доступные с российских узлов
 _T0 = time.monotonic()
 
 
@@ -2984,66 +2976,6 @@ def _hostport_of(config):
     return f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
 
 
-def _endpoints(configs):
-    out = set()
-    for c in configs:
-        hp = get_host_port(c)
-        if hp:
-            out.add((_dns_cache.get(hp[0]) or hp[0], hp[1]))
-    return out
-
-
-async def ru_rescue(session, failed):
-    """Не ответившие из США по TCP -> проверка с российских узлов. Возвращает [(config, балл)]."""
-    global _ru_nodes
-    if not (RU_RESCUE and failed):
-        return []
-    _ru_nodes = await ru_load_nodes(session)
-    if not _ru_nodes:
-        print("[!] check-host.net: российские узлы недоступны — «только для РФ» не проверить")
-        return []
-    cands = [c for c in failed if not c.startswith(HY2_SCHEMES) and _hostport_of(c)]
-    cands.sort(key=lambda c: not is_lte(c))          # сначала подходящие под белые списки (📶)
-    cands = cands[:RU_RESCUE_MAX]
-    sem = asyncio.Semaphore(RU_CHECK_CONCURRENCY)
-    out = []
-
-    async def one(c):
-        hostport = _hostport_of(c)
-        async with sem:
-            if _ru_api_dead:
-                return
-            ok = await ru_tcp_check(session, hostport, RU_RESCUE_MIN_OK)
-        if ok:
-            if RU_MAX_TCP_MS and _ru_ms.get(hostport, 0.0) > RU_MAX_TCP_MS:
-                _reject("медленный TCP из РФ (RU_MAX_TCP_MS)")
-                return
-            _rescued.add(c)
-            out.append((c, RU_RESCUE_BASE_MS + _ru_ms.get(hostport, 0.0)))
-
-    await asyncio.gather(*(one(c) for c in cands))
-
-    if RU_RESCUE_RECHECK and out and not _ru_api_dead:
-        await asyncio.sleep(RU_RESCUE_RECHECK_PAUSE)
-        keep = []
-
-        async def again(item):
-            c, _score = item
-            hostport = _hostport_of(c)
-            async with sem:
-                ok = await ru_tcp_check(session, hostport, RU_RESCUE_MIN_OK)
-            if ok is None or ok:                    # None — API не ответил, не наказываем
-                keep.append(item)
-            else:
-                _rescued.discard(c)
-                _reject("«только для РФ»: не прошёл повторную проверку")
-
-        await asyncio.gather(*(again(it) for it in out))
-        out = [it for it in out if it in keep]
-    print(f"    [{elapsed()}] «только для РФ»: проверено {len(cands)}, доступны с российских узлов {len(out)}")
-    return out
-
-
 _health = None
 _health_dirty = False
 
@@ -3113,21 +3045,9 @@ def health_save():
 def rank_score(config, latency):
     """Балл для сортировки внутри страны: пинг из США + RU-пинг × вес (ближе к РФ = выше).
     Теги скорости (❄️/⛄/🧊) по-прежнему считаются по «чистому» latency."""
-    if config in _rescued:
-        return latency
     hp = _hostport_of(config)
     ru = _ru_ms.get(hp) if hp else None
     return latency + _ru_pen.get(config, 0) + (ru * RU_SCORE_WEIGHT if ru else 0.0)
-
-
-def mix_rescued(verified, rescued, target, quota):
-    """Проверенные + «только для РФ»: им резерв quota мест; если проверенных мало — добираем до target."""
-    if not rescued:
-        return verified[:target] if target else verified
-    if not target:
-        return verified + rescued
-    n = min(len(rescued), max(quota, target - len(verified)))
-    return verified[:max(0, target - n)] + rescued[:n]
 
 
 def cap_hy2(items):
@@ -4025,6 +3945,142 @@ def apply_country_cap(items):
     return out
 
 
+# ============================================================
+# ПРОВЕРКА ИЗ РФ ЧЕРЕЗ GLOBALPING
+# ============================================================
+
+_GP_NET_ERRORS = ("timeout", "timed out", "etimedout", "econnreset", "econnrefused",
+                  "connection reset", "connection refused", "socket hang up", "ehostunreach", "enetunreach")
+
+
+def gp_request(line):
+    """Тело замера (без uuid и паролей) или None, если проверить нечем (UDP, нет адреса)."""
+    hp = get_host_port(line)
+    ob = build_outbound(line)
+    if not hp or not ob:
+        return None
+    host, port = str(hp[0]), int(hp[1])
+    stream = ob.get("streamSettings") or {}
+    body = {"target": host, "locations": [{"country": "RU", "tags": ["eyeball-network"], "limit": GP_PROBES}]}
+    if stream.get("security") in ("tls", "reality"):
+        tls = stream.get("tlsSettings") or stream.get("realitySettings") or {}
+        sni = str(tls.get("serverName") or host)
+        request = {"method": "HEAD", "path": "/"}
+        if re.search(r"[A-Za-z]", sni) and ":" not in sni:
+            request["host"] = sni
+        proto = "HTTP2" if stream.get("network") in ("grpc", "h2") else "HTTPS"
+        body.update(type="http", measurementOptions={"protocol": proto, "port": port, "request": request})
+    else:
+        body.update(type="ping", measurementOptions={"protocol": "TCP", "port": port, "packets": 3})
+    return body
+
+
+def gp_verdict(kind, results):
+    """'ok' | 'partial' | 'dead' | 'unknown' по ответам проб."""
+    ok = blocked = 0
+    for item in results or []:
+        r = item.get("result") or {}
+        if kind == "ping":
+            if r.get("status") != "finished":
+                continue
+            if (r.get("stats") or {}).get("rcv"):
+                ok += 1
+            else:
+                blocked += 1
+        elif r.get("statusCode") or r.get("tls"):
+            ok += 1                                   # TLS-рукопожатие прошло
+        elif r.get("status") in ("failed", "finished"):
+            text = str(r.get("rawOutput") or "").lower()
+            if any(w in text for w in _GP_NET_ERRORS):
+                blocked += 1                          # прочие ошибки (HTTP, ALPN) — не вердикт
+    if ok:
+        return "partial" if blocked else "ok"
+    return "dead" if blocked >= min(2, GP_PROBES) else "unknown"
+
+
+async def gp_measure(session, body):
+    headers = {"Authorization": f"Bearer {GP_TOKEN}"} if GP_TOKEN else {}
+    timeout = aiohttp.ClientTimeout(total=15)
+    try:
+        async with session.post(GP_API, json=body, headers=headers, timeout=timeout) as r:
+            if r.status == 429:
+                return "limit"
+            if r.status != 202:
+                return "unknown"
+            mid = (await r.json(content_type=None))["id"]
+        for _ in range(20):
+            await asyncio.sleep(1.0)
+            async with session.get(f"{GP_API}/{mid}", headers=headers, timeout=timeout) as r:
+                if r.status != 200:
+                    continue
+                data = await r.json(content_type=None)
+            if data.get("status") != "in-progress":
+                return gp_verdict(body["type"], data.get("results"))
+    except Exception:
+        pass
+    return "unknown"
+
+
+async def gp_stage(session, items):
+    """items: [(config, балл)] по возрастанию балла. Возвращает: сначала прошедшие из РФ, потом остальные."""
+    sem = asyncio.Semaphore(GP_CONCURRENCY)
+    cache, verdict = {}, {}
+    spent, limited = 0, False
+
+    async def one(config):
+        nonlocal spent, limited
+        body = gp_request(config)
+        if body is None:
+            return
+        key = json.dumps(body, sort_keys=True)
+        if key not in cache:
+            if limited or spent + GP_PROBES > GP_BUDGET:
+                return
+            spent += GP_PROBES
+
+            async def run(b=body):
+                async with sem:
+                    return await gp_measure(session, b)
+
+            cache[key] = asyncio.ensure_future(run())
+        res = await cache[key]
+        if res == "limit":
+            limited = True
+        else:
+            verdict[config] = res
+
+    def passed_enough():
+        n = Counter(country_of(c) for c, _ in items if verdict.get(c) == "ok")
+        return sum(min(k, country_cap(code) or k) for code, k in n.items()) >= TARGET_COUNT + GP_SPARE
+
+    for i in range(0, len(items), 20):
+        if limited or spent >= GP_BUDGET or passed_enough() or over_budget(0.8):
+            break
+        await asyncio.gather(*(one(c) for c, _ in items[i:i + 20]))
+
+    stat = Counter(verdict.values())
+    judged = stat["ok"] + stat["partial"] + stat["dead"]
+    valve = judged >= GP_VALVE_MIN and stat["dead"] > GP_VALVE_MAX_DEAD * judged
+    good, rest = [], []
+    for config, score in items:
+        v = verdict.get(config)
+        if v == "ok":
+            good.append((config, score))
+            continue
+        if v == "dead" and not valve:
+            _reject("из РФ недоступен (Globalping)")
+            health_note(config, False)
+            continue
+        _ru_pen[config] = GP_UNCHECKED_PENALTY_MS if v in (None, "unknown") else GP_PARTIAL_PENALTY_MS
+        rest.append((config, score))
+    rest.sort(key=lambda x: x[1] + _ru_pen.get(x[0], 0))
+    print(f"[i] Globalping (РФ): прошли {stat['ok']}, частично {stat['partial']}, мертво {stat['dead']}, "
+          f"неясно {stat['unknown']}; потрачено тестов {spent}/{GP_BUDGET}"
+          + (" (лимит API исчерпан)" if limited else "")
+          + (" — слишком много «мёртвых», отсев отключён" if valve else ""))
+    return good + rest
+
+
 async def select_best(session, items):
     use_ru = RU_CHECK
     if use_ru:
@@ -4229,7 +4285,7 @@ def interleave(a, b):
 # ============================================================
 
 async def main():
-    global _my_ip, RU_CHECK, RU_RESCUE, ON_RU, _ru_nodes, MAX_HY2, HARD_REASONS, SOFT_FAIL_LIMIT
+    global _my_ip, RU_CHECK, ON_RU, _ru_nodes, MAX_HY2, HARD_REASONS, SOFT_FAIL_LIMIT
 
     try:  # вывод сразу, без буфера (важно для CI) и в UTF-8 (эмодзи в логе)
         sys.stdout.reconfigure(line_buffering=True, encoding="utf-8", errors="replace")
@@ -4271,7 +4327,6 @@ async def main():
             ON_RU = bool(RU_RUNNER)
         if ON_RU:
             RU_CHECK = False
-            RU_RESCUE = False
             print("[i] 🇷🇺 Раннер в РФ: проверка YouTube и скорости — реальная «из РФ» (check-host не нужен)")
             if STRICT_ON_RU:
                 HARD_REASONS = tuple(HARD_REASONS) + ("Telegram не открывается", "нестабильный пинг (джиттер)")
@@ -4408,15 +4463,8 @@ async def main():
             if not ok:
                 s[1] += 1
 
-        def uncount(config):          # конфиг «спасён» проверкой из РФ — не считаем нерабочим
-            s = stats.get(source_of.get(dedupe_key(config)))
-            if s:
-                s[1] = max(0, s[1] - 1)
-
         # ---------- 3. быстрая TCP-проверка (только не-hy2) ----------
         alive = []
-        tcp_failed = []
-        rescue_task = None
         if xray_cands:
             stage(f"TCP: проверяю {len(xray_cands)}...")
             alive = await tcp_filter(xray_cands)
@@ -4424,14 +4472,7 @@ async def main():
             for c in xray_cands:
                 if c not in alive_set:
                     count(c, False)
-                    tcp_failed.append(c)
             print(f"[i] TCP ок: {len(alive)} из {len(xray_cands)}")
-            if RU_RESCUE and tcp_failed:
-                await lte_task                               # белые списки нужны для порядка проверки
-                print(f"[i] Не ответили из США: {len(tcp_failed)} — проверю с российских узлов "
-                      f"(вдруг открыты только для РФ), параллельно с основной проверкой")
-                rescue_task = asyncio.ensure_future(ru_rescue(session, tcp_failed))
-
         # самые быстрые по TCP проверяем первыми
         alive.sort(key=lambda x: x[1])
         tcp_ok = [c for c, _ in alive]
@@ -4440,7 +4481,7 @@ async def main():
             print(f"[i] Hy2 (UDP, без TCP-проверки): {len(hy2_cands)}")
 
         candidates = interleave(tcp_ok, hy2_cands)
-        if not candidates and not rescue_task:
+        if not candidates:
             print("[x] Ни один сервер не ответил по TCP.")
             return
 
@@ -4483,14 +4524,7 @@ async def main():
         hy2_ok = sum(1 for c, _ in working if c.startswith(HY2_SCHEMES))
         print(f"[✓] Рабочих: {len(working)} (из них hy2: {hy2_ok})")
 
-        rescued = []
-        if rescue_task:
-            rescued = await rescue_task
-            for c, _ in rescued:
-                uncount(c)
-            print(f"[✓] «Только для РФ» (доступны с российских узлов): {len(rescued)}")
-
-        if not working and not rescued:
+        if not working:
             print("[x] Рабочих конфигов нет.")
             if _fail:
                 print("\n[i] Причины отказов:")
@@ -4538,12 +4572,12 @@ async def main():
                         print(f"    {n:>5}  {reason}")
                 return
 
-        stage("Отбор лучших (из РФ + повторный прогон одновременно)...")
+        if GP_CHECK and not ON_RU:
+            stage("Проверка из РФ (Globalping)...")
+            working = await gp_stage(session, working)
+
+        stage("Отбор лучших (повторный прогон)...")
         best = await select_best(session, working)
-        if rescued:
-            rescued.sort(key=lambda x: x[1])
-            rescued = await dedupe_by_ip(rescued, taken | _endpoints(c for c, _ in best))
-        best = mix_rescued(best, rescued, TARGET_COUNT, RU_RESCUE_QUOTA)
         speeds = sorted(_deep_kbps[c] for c, _ in best if c in _deep_kbps)
         if speeds:
             print(f"[i] Скорость загрузки через туннель у отобранных (КБ/с): медиана {statistics.median(speeds):.0f}, "
@@ -4552,8 +4586,7 @@ async def main():
         if sus:
             print(f"[i] Длинный поток (~{SUSTAIN_SECONDS:g} с) у отобранных, КБ/с: медиана {statistics.median(sus):.0f}, "
                   f"худший {sus[0]:.0f}, лучший {sus[-1]:.0f}")
-        print(f"[i] Беру лучших: {len(best)} (из них «только для РФ»: "
-              f"{sum(1 for c, _ in best if c in _rescued)})")
+        print(f"[i] Беру лучших: {len(best)}")
 
         if best and SOURCE_MARK_ENABLED:
             by_src = Counter(source_of.get(dedupe_key(c)) for c, _ in best)
@@ -4613,10 +4646,7 @@ async def main():
             # каскад: страна ВХОДА (сервер из конфига) ≠ страна выхода; вход не за CDN
             ip = entry_ip.get(config)
             eg = entry_geo.get(ip) if ip else None
-            if not code and eg and config in _rescued:
-                code = eg[0]                       # выход не проверялся: страна по входу
-                final_name = make_geo_name(code, None)
-            elif code and eg and ip != _exit_ip.get(config) and eg[0] != code.upper() \
+            if code and eg and ip != _exit_ip.get(config) and eg[0] != code.upper() \
                     and not any(w in eg[1] for w in CDN_WORDS):
                 final_name = f"{get_country_flag(eg[0])} -> {final_name}"  # {флаг входа} -> {флаг выхода} ...
                 cascades += 1

@@ -520,6 +520,10 @@ GP_PARTIAL_PENALTY_MS = 600
 GP_UNCHECKED_PENALTY_MS = 300
 GP_VALVE_MIN = 20             # предохранитель: после стольких вердиктов...
 GP_VALVE_MAX_DEAD = 0.75      # ...если «мёртвых» больше этой доли — не отсеиваем, а только понижаем
+GP_VALVE_MIN_ALIVE = 5        # но если столько серверов из РФ всё же открылись, пробы исправны и отсев остаётся
+# Прошедших из РФ (с учётом лимита стран) не меньше этого — непроверенные и «частичные» в подписку не добираются.
+# 0 = добирать всегда, как раньше.
+GP_STRICT_MIN = int(os.environ.get("GP_STRICT_MIN", "30"))
 
 # --- Лимиты (check-host.net и время CI) ---
 # check-host.net ограничивает частоту запросов (429). Раньше на каждый конфиг уходило 1 запрос + до 14 опросов
@@ -3951,7 +3955,8 @@ def apply_country_cap(items):
 # ============================================================
 
 _GP_NET_ERRORS = ("timeout", "timed out", "etimedout", "econnreset", "econnrefused",
-                  "connection reset", "connection refused", "socket hang up", "ehostunreach", "enetunreach")
+                  "connection reset", "connection refused", "socket hang up", "ehostunreach", "enetunreach",
+                  "socket disconnected before secure tls")   # ТСПУ рвёт рукопожатие по SNI
 
 
 def gp_request(line):
@@ -4061,7 +4066,8 @@ async def gp_stage(session, items):
 
     stat = Counter(verdict.values())
     judged = stat["ok"] + stat["partial"] + stat["dead"]
-    valve = judged >= GP_VALVE_MIN and stat["dead"] > GP_VALVE_MAX_DEAD * judged
+    valve = (judged >= GP_VALVE_MIN and stat["dead"] > GP_VALVE_MAX_DEAD * judged
+             and stat["ok"] + stat["partial"] < GP_VALVE_MIN_ALIVE)
     good, rest = [], []
     for config, score in items:
         v = verdict.get(config)
@@ -4079,6 +4085,11 @@ async def gp_stage(session, items):
           f"неясно {stat['unknown']}; потрачено тестов {spent}/{GP_BUDGET}"
           + (" (лимит API исчерпан)" if limited else "")
           + (" — слишком много «мёртвых», отсев отключён" if valve else ""))
+    n = Counter(country_of(c) for c, _ in good)
+    good_n = sum(min(k, country_cap(code) or k) for code, k in n.items())
+    if GP_STRICT_MIN and good_n >= GP_STRICT_MIN:
+        print(f"[i] Беру только прошедших из РФ ({good_n}); непроверенных и частичных отброшено: {len(rest)}")
+        return good
     return good + rest
 
 

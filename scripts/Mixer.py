@@ -47,47 +47,15 @@ SOURCES = [
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
     "https://wild-dawn-402dakbiyfreevpn.ogonek.workers.dev/sub/app/2c051a2c-4008-4117-b1d4-e94ac3e1cf66",
+    "https://tgmansion.site/sub/1d6deaf2f7e50f09/all",
     "https://clck.ru/3VbV3Z", #vsem +- норм
-    "https://tgmansion.fun/sub/1d6deaf2f7e50f09/wl", #популярный
-    "https://bit.ly/SubMain", #много не рабочих
-    "https://freetg-sub-main.layero.app/subs/wl.txt",
-    "https://tgmansion.fun/sub/1d6deaf2f7e50f09", #популярен
-    "https://hub.mos.ru/onyx/kuertov-sub/-/raw/main/blacklist.txt",
     "https://app.veda.beer/prairieuhnt",
     "https://sub.vlessfo.ru/vlessforu/working_configs.txt", #vlessforu
     "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2CpHM2RHfuuy3nVPJh0tRl8ORlSgbyA7uaRUxmQroBWD",
     "https://raw.githubusercontent.com/splatedk-web/vless-splate-configs-country/refs/heads/main/subscriptions/whitelist.txt",
     "https://raw.githubusercontent.com/splatedk-web/vless-splate-configs-country/refs/heads/main/subscriptions/ru_youtube.txt",
-    "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/main",
-    "https://raw.githubusercontent.com/korol5028/5dgg36ggoq7/refs/heads/main/output/happ.json",
     # Из чс
-    "https://itgshop.itgyounes.ir:8000/sub/djMsNDg5LDE3OTc4NTE3MTY.pXbkJU1_i6U8Y9cPlHwd0MXKxnZrU2sK4DT7CwjH6BQ", #22-23 удалить
-    "https://sub.safecdn.eu.cc/sub",
-    "https://raw.githubusercontent.com/korol5028/Korol-vpn-/refs/heads/main/sub.json", #франки #21
-    "https://titan-bot.titannvpn.workers.dev/cky5m",
-    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
-    "https://whitelist-free-zloy201107.apruxdomain.online/CHS.txt",
-    "https://whitelist-free-zloy201107.apruxdomain.online/BS.txt",
-    "https://freevpn.happcluchi.workers.dev",
-    "https://admin2.vspboost.ru/s/rZ7ekY", #vsp
-    "https://tri.su/OAqD0", #Unlisted
-    "https://gidroksi.fun/free",
-    "https://pozor.bond/sub/bf49b9e66c5d4edc8486", #Маруся ВПН 21 декабря добавлен
-    "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_bs.txt",
-    "https://gitverse.ru/api/repos/bikinitw22/apelsintel/raw/branch/main/alive_bl.txt",
-    "https://github.com/terik21/HiddifySubs-VlessKeys/raw/refs/heads/main/spare",
-    "https://bit.ly/4AoghTE",
-    "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
-    "https://zero-sub-vpn-f7zn.vercel.app/api/sub?key=bunker2026", #будто таже улитка но от другого владельца
-    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
-    "https://pieprojectlab.s.gy/PieProjectFastMain",
-    "https://tgmansion.fun/sub/1d6deaf2f7e50f09",
-    "https://tgmansion.fun/sub/1d6deaf2f7e50f09/wl",
-    "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
-    "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl",
-    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
-    "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
-    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2MV3xDg5XkcrmIUvyHTMqwbOxhOon8lDaA9jMhqghUft",
+    
 ]
 
 # ============================================================

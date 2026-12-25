@@ -32,8 +32,6 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 SOURCES = [
     "https://sub.safecdn.eu.cc/sub",
     "https://raw.githubusercontent.com/Buffetbarko/Universal-Proxy-Config-Parser-/main/whitelist_vpn.txt",
-    "https://havenvpn.vercel.app/api/sub?type=manual&uid=8484124182&k=init&sig=fffb4a92a8d81ff3",
-    "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_plain_bl.txt",
     "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_plain_bs.txt",
     "https://gidroksi.fun/free",
     "https://bit.ly/4AoghTE",

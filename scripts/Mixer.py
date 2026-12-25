@@ -31,31 +31,33 @@ from urllib.parse import urlparse, parse_qs, unquote, quote
 # ============================================================
 
 SOURCES = [
-    # старые конфиги проверенные тут
-    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/Mixer",
     # РКП
-    "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/bl",
-    "https://hub.mos.ru/rkp/sub-roskompozor/raw/main/wl",
-    "https://hub.mos.ru/kfwl/auto/raw/main/fullbl",
-    "https://hub.mos.ru/kfwl/auto/-/raw/main/wl",
-    "https://hub.mos.ru/kfwl/sub/raw/main/sub.txt",
+    "https://hub.mos.ru/rkp/subs/-/raw/main/all",
     "https://raw.githubusercontent.com/Buffetbarko/Universal-Proxy-Config-Parser-/main/blacklist_vpn.txt",
-    "https://hub.mos.ru/akelladejavu/bunker/-/raw/main/BLWL_MIX.txt",
     # Слитые
-    "https://mifa.world/bitrex",   # MIFA: свежая ссылка берётся из поста (см. resolve_mifa)
+    "https://mifa.world/quake",   # MIFA: свежая ссылка берётся из поста (см. resolve_mifa)
     # плохие (много не рабочих или просто плохие)
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/sigridforum",
-    "https://wild-dawn-402dakbiyfreevpn.ogonek.workers.dev/sub/app/2c051a2c-4008-4117-b1d4-e94ac3e1cf66",
     "https://tgmansion.site/sub/1d6deaf2f7e50f09/all",
     "https://clck.ru/3VbV3Z", #vsem +- норм
     "https://app.veda.beer/prairieuhnt",
     "https://sub.vlessfo.ru/vlessforu/working_configs.txt", #vlessforu
-    "https://is.wepogp.gay/bypass-hwid-lock-3z5O6BFAaJQzGlamvtSo?payload=LoWcw85kRd%2BHRAuaIWWTGaHlqIHCzpm8J09GWd0zeNMb%2BUDgv4dboD2VwU438QTP4MnqUeC52Cr1%2BwMypBkx2CpHM2RHfuuy3nVPJh0tRl8ORlSgbyA7uaRUxmQroBWD",
     "https://raw.githubusercontent.com/splatedk-web/vless-splate-configs-country/refs/heads/main/subscriptions/whitelist.txt",
     "https://raw.githubusercontent.com/splatedk-web/vless-splate-configs-country/refs/heads/main/subscriptions/ru_youtube.txt",
     # Из чс
-    
+    "https://sub.safecdn.eu.cc/sub",
+    "https://raw.githubusercontent.com/Buffetbarko/Universal-Proxy-Config-Parser-/main/whitelist_vpn.txt",
+    "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_plain_bs.txt",
+    "https://gidroksi.fun/free",
+    "https://bit.ly/4AoghTE",
+    "https://sub.my-vpn.click/subscriptions/9yUzAsuAH535uk2DSFHSlg.txt",
+    "https://pozor.bond/sub/8ka8lwpfuf8r",
+    "https://clck.ru/3Xp2vy#Kenguru",
+    "https://pozor.bond/sub/bf49b9e66c5d4edc8486",
+    "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
+    "https://hub.mos.ru/rkp/subs/-/raw/main/all",
+    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
 ]
 
 # ============================================================

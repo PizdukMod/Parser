@@ -143,10 +143,6 @@ PINNED_CONFIGS = [
     "#support-url: t.me/Harachok",
     "#profile-update-interval: 6",
     "vless://01717139-0d84-43c7-943e-11e57c477eb0@welcome.klikvps.ru:443/?type=tcp&encryption=none&flow=xtls-rprx-vision&sni=welcome.klikvps.ru&fp=qq&security=reality&pbk=m6X2_QbKUWAY1tIMWDJoqauPMTFG7FudYL4hG2sp7XU&sid=b878ae6472188818#%F0%9F%87%B3%F0%9F%87%B1%20%D0%A2%D0%B5%D0%BB%D0%B5%D0%B3%D1%80%D0%B0%D0%BC%20%E2%9D%84%EF%B8%8F%20%28telegram-only%29%20",
-    "vless://082ca0c9-a846-4b54-905f-39fae2f8e99f@cdn5-api.angelsleep9.com:443/?type=tcp&encryption=none&flow=xtls-rprx-vision&sni=cdn5-api.angelsleep9.com&fp=firefox&security=reality&pbk=dqeXwnfBrE5wuuKtEGWLYW0a7l9HpPm-CA2Jtmgwo1k&sid=20e4764022d5c054#%F0%9F%87%B3%F0%9F%87%B1%20%D0%9D%D0%B8%D0%B4%D0%B5%D1%80%D0%BB%D0%B0%D0%BD%D0%B4%D1%8B%20Gemini%20%F0%9F%A4%96",
-    "vless://34840579-7feb-4b0d-ba02-70e5aee611e1@153.76.190.228:11443/?type=tcp&encryption=none&flow=xtls-rprx-vision&sni=153.76.190.38&fp=firefox&security=reality&pbk=iADr-jlZ699Py-KTqIDOtkCM7Oe33_WGm8LNQ569YCY&sid=2469c9b9343568c6#%F0%9F%87%A8%F0%9F%87%BF%20%D0%A7%D0%B5%D1%85%D0%B8%D1%8F%20%E2%9A%A1%20YT%20%F0%9F%93%BA%20AI%F0%9F%A4%96",
-    "vless://32d6878b-0eab-474f-bc48-b08632d93629@rusnano-edge.top:443/?type=tcp&encryption=none&flow=xtls-rprx-vision&sni=api.kieselgarten.top&fp=firefox&security=reality&pbk=r5WB5FnSCt4eeBC1FJMfkWHbzsMuabo0Rc6wuAhlZUs&sid=a8#%F0%9F%87%A9%F0%9F%87%AA%20%D0%93%D0%B5%D1%80%D0%BC%D0%B0%D0%BD%D0%B8%D1%8F%20%E2%9A%A1%20Youtube%20%F0%9F%93%BA",
-    "vless://7391251d-3794-4065-bdb1-45a731bcd38a@212.233.90.107:443/?type=xhttp&encryption=none&flow=&path=%2F90008b2c3cc8&mode=auto&sni=www.amd.com&fp=firefox&security=reality&pbk=E117U_Otd3wOQ5Vzc6HuwfyT63PhLVchYdVgW0WgQS4&sid=fd1b#%F0%9F%87%A9%F0%9F%87%AA%20%F0%9F%8E%AE%20%D0%93%D0%B5%D1%80%D0%BC%D0%B0%D0%BD%D0%B8%D1%8F%20%F0%9F%90%8C%20Youtube%20%F0%9F%93%BA",
     "vless://891f0db1-7a8c-40b5-9c47-39f540e12c64@79.182.72.202:443/?type=tcp&encryption=none&flow=&sni=ea3933t.ee5.tidalnest.shop&fp=firefox&security=reality&pbk=WAUjpahuVwoBV0yxsKiEUQZC5lm5IGAm7DwRMAo6ogY&sid=8bb8b79f1b956c75#%F0%9F%87%AA%F0%9F%87%AA%20%D0%AD%D1%81%D1%82%D0%BE%D0%BD%D0%B8%D1%8F%20%F0%9F%90%8C%F0%9F%90%8C%20Youtube%20%F0%9F%93%BA",
     "amneziawg://W0ludGVyZmFjZV0KQWRkcmVzcyA9IDE3Mi4xNi4wLjIvMzIKQWRkcmVzcyA9IDI2MDY6NDcwMDoxMTA6ODYzYjoxYzk1OjMyYjc6MzQ3NDo4MWI3LzEyOApQcml2YXRlS2V5ID0gWU9YMmp5UVhEWjRHc3doRUVpTkt1U1lER0lyMmZpZjBNZ2dzYnU4VkdVST0KTVRVID0gMTI4MApKYyA9IDYKSm1pbiA9IDEwCkptYXggPSA1MApIMSA9IDEKSDIgPSAyCkgzID0gMwpINCA9IDQKSTEgPSA8YiAweGMxMDAwMDAwMDExNDM2NzA5NmJiMGZiM2Y1OGYzYTNmYjhhYWFjZDYxZDYzYTFjOGE0MGUxNGY3Mzc0YjhhNjJkY2NiYTY0MzE3MTZjM2FiZjZmNWFmYmNmYjM5YmQwMDgwMDAwNDdjMzJlMjY4NTY3YzY1MmU2ZjRkYjU4YmZmNzU5YmM4YzVhYWNhMTgzYjg3Y2I0ZDIyOTM4ZmU3ZDhkY2EyMmE2NzlhNzllNGQ5ZWU2MmU0YmJiM2EzODBkZDc4ZDRlOGU0OGYyNmIzOGExZDQyZDc2YjM3MWE1YTlhMDQ0NDgyN2E2OWQxYWI1ODcyYTg1NzQ5ZjY1YTQxMDRlOTMxNzQwYjRkYzFlMmRkNzc3MzNmYzdmYWM0ZjkzMDExY2Q2MjJmMmJiNDdlODVmNzE5OTJlMmQ1ODVmOGRjNzY1YTdhMTJkZGViODc5NzQ2YTI2NzM5M2FkMDIzZDI2N2M0YmQ3OWYyNTg3MDNlMjczNDUxNTUyNjhiZDNjYzA1MDZlYmQ3MmUyZTNjNmI1YjBmMDA1Mjk5Y2Q5NGI2N2RkYWJlMzAzODljNGY5YjVjMmQ1MTJkY2MyOThjMTRmMTRlOWI3ZjkzMWUxZGMzOTc5MjZjMzFmYmI3Y2ViZmM2NjgzNDljMjE4NjcyNTAxMDMxZWNjZTE1MWQ0Y2IwM2M0YzY2MGI2YzZmZTc3NTRlNzU0NDZjZDdkZTA5YThjODEwMzBjNWY2ZmIzNzcyMDNmNTUxODY0ZjNkODNlMjdkZTdiODY0OTk3MzZjYmJiNTQ5YjJmMzdmNDM2ZGIxY2FlMGE0ZWEzOTkzMGYwNTM0YWFjZGQxZTM1MzRiYzg3ODc3ZTJhZmFiZTk1OWNlZDI2MWYyMjhkNjM2MmU2ZmQyNzdjODhjMzEyZDk2NmM4YjlmNjdlNGE5MmU3NTc3NzNkYjBiMDg2MmZiODEwOGQxZDhmYTI2MmE0MGExYjQxNzE5NjFmMDcwNGM4YmEzMTRkYTI0ODJhYzhlZDliZDI4ZDRiNTBmNzQzMmQ4OWZkODAwYzI1YTUwYzVlMmY1YzA3MTA1NDRmZWY1MjczNDAxMTE2YWEwNTcyMzY2ZDhlNDlhZDc1OGZjYjI5ZTZhOTI5MTJlNjQ0ZGJlMjI3YzI0N2NiMzQxN2VhYmZhYjJkYjE2Nzk2YjJmYmE0MjBkZTNiMWRjOTRlODM2MWYxZjMyNGEzMzFkZGFmMWU2MjY1NTMxMzg4NjA3NTdmZDBiZjY4NzU2NjEwOGI3N2I3MGZiOWY4Zjg5NjJlY2E1OTljNGE3MGVkMzczNjY2OTYxYThjYjUwNmI5Njc1NmQ5ZTI4Yjk0MTIyYjIwZjE2YjU0ZjExOGMwZTYwM2NlMGI4MzFlZmVhNjE0YWQ4MzZkZjZjZjlhZmZiZGQwOTU5NjQxMjU0NzQ5Njk2N2RhNzU4Y2VjOTA4MDI5NWQ4NTNiMDg2MTY3MGI3MWQ5YWJkZTBkNTYyYjFhNmRlODI3ODJhNWIwYzE0ZDI5N2YyNzI4M2E4OTVhYmM4ODlhNWY2NzAzZjBlNmViOTVmNjdiMmRhNDVmMTUwZDBkOGFiODA1NjEyZDU3MGMyZDVjYjY5OTdhYzNhNzc1NjIyNmMyZjVjODk4MmZmYmQ0ODBjNTAwNGIwNjYwYTNjOTQ2ODk0NWVmZGU5MDg2NDAxOWEyYjUxOTQ1ODcyNGI1NWQ3NjZlMTZiMGRhMjVjMDU1N2MwMWYzYzExZGRlYjAyNGI2MmUzMDM2NDBlMTdmZGQ1N2RlZGIzYWViNGEyYzFiN2M5MzA1OWY5YzFkNzExOGQ3N2NhYWMxY2QwZjY1NTZlNDZjYmM5OTFjMWJiMTY5NzAyNzNkZWE4MzNkMDFlNTA5MGQwNjFhMGM2ZDI1YWYyNDE1Y2QyODc4YWY5N2Y2ZDBlN2YxZjkzNjI0N2IzOTRlY2I5YmQ0ODRkYTZiZTkzNmRlZTliMGI5MmRjOTAxMDFhMWI0Mjk1ZTk3YTk3NzJmMjI2M2ViMDk0MzE5OTVhYTE3M2RmNGNhMmFiZDY4N2Q4NzcwNmYwZjkzZWFhNWUxM2NiZTNiNTc0ZmEzY2ZlOTQ1MDJhY2UyNTI2NTc3OGRhNjk2MGQ1NjEzODE3NjljMjRlMGNiZDdhYWM3M2MxNmY5NWFlNzRmZjdlYzM4MTI0ZjdjNzIyYjljYjE1MWQ0YjY4NDEzNDNmMjliZThmMzUxNDVlMWIyNzAyMTA1NjgyMGZlZDc3MDAzZGY4NTU0YjQxNTU3MTZjOGNmNjA0OWVmNWUzMTg0ODE0NjBhOGNlM2JlN2M3YmZhYzY5NTI1NWJlODRkYzQ5MWMxOWU5ZGVkYzQ0OWRkMzQ3MTcyOGNkMmEzZWU1MTMyNGNjYjNlZWYxMjFlM2UwOGY4ZTE4ZjAwMDZlYTg5NTczNzFkOWYyZjczOWYwYjg5ZTRkYjExZTVjNjQzMGFkYTYxNTcyZTU4OTUxOWZiYWQ0NDk4YjQ2MGNlNmU0NDA3ZmMyZDhmMmRkNDI5M2E1MGEwY2I4ZmNhYWYzNWNkOWE4Y2MwOTdlMzYwM2ZiZmEwOGQ5MDM2ZjUyYjNlN2ZjY2UxMWI4M2FkMjhhNGFjMTJkYmEwMzk1YTBjYzg3MWNlZmQxYTI4NTZmZmZiM2YyOGQ4MmNlMzVjZjgwNTc5OTc0Nzc4YmFiMTNkOWIzNTc4ZDhjNzVhMmQxOTYwODdhMmNkNDM5YWZmMmJiMzNmMmRiMjRhYzE3NWZmZjRlZDkxZDM2YTRjZGJmYWYzZjgzMDc0ZjAzODk0ZWE0MGYxNzAzNDYyOTg5MGRhM2VmZGJiNDExNDFiMzgzNjhhYjUzMjIwOWI2OWYwNTdkZGM1NTljMTliYzhhZTYyYmYzZmQ1NjRjOWEzNWQ5YTgzZDE0YTk1ODM0YTkyYmFlNmQ5YTI5YWU1ZThlY2UwNzkxMGQxNjQzM2U0YzYyMzBjOWJkN2Q2OGI0N2RlMGRlOTg0Mzk4OGFmNmRjODhiNTMwMTgyMDQ0M2JkNGQwNTM3Nzc4YmY2YjRjMWRkMDY3ZmNmMTRiODEwMTVmMmE2N2M3ZjJhMjhmOWNiN2UwNjg0ZDNjYjRiMWMyNGQ5YjM0MzEyMmEwODY2MTFiNDg5NTMyZjFjM2EyNjc3OWRhMTcwNmM2NzU5ZDk2ZDhhYj4KUmFuZG9tVHJhaWxlcnMgPSBvbgpEaXNhYmxlQ29va2llcyA9IG9uCgpbUGVlcl0KUHVibGljS2V5ID0gYm1YT0MrRjFGeEVNRjlkeWlLMkg1LzFTVXR6SDBKdVZvNTFoMndQZmd5bz0KRW5kcG9pbnQgPSAxNjIuMTU5LjE5NS4xOjUwMApBbGxvd2VkSVBzID0gMC4wLjAuMC8wLCA6Oi8wCg#🇷🇺 Россия ⚡ YT 📺 awg 3.1",
     "amneziawg://W0ludGVyZmFjZV0KQWRkcmVzcyA9IDE3Mi4xNi4wLjIvMzIKQWRkcmVzcyA9IDI2MDY6NDcwMDoxMTA6OGUwYTplMTk3OmEzMDo3ZTgwOmRiZi8xMjgKUHJpdmF0ZUtleSA9IHo2NjZybWN3MU9XZnhnRjVOckgwb1dsamVCbmZDUlJoREdWeGdzWVY5YVk9Ck1UVSA9IDEyODAKSmMgPSA0CkptaW4gPSA0MApKbWF4ID0gNzAKSDEgPSAxCkgyID0gMgpIMyA9IDMKSDQgPSA0CkkxID0gPGIgMHhjNTAwMDAwMDAxMDgyNmQ4NmY2NmFkN2NlMTYzMDAwMDQ0ZDAyODE3MTFkNzcxMDY4NWExMGJhZmE0ZDI0MWZlMmM5YmYwNmIwNGQ3MGZlMDhiZjgxNzlhYmJhOTBkMGI2YTk2NjlmZThhZmFlNTYwMDkzNGMyZGE4OWJjYmQzYzU1NDY5MTQzMjNhYmU1OWUxNzk2M2QxODIxNDQ4N2MyNDM1MWE3MGY5ZTI0OWQ0NjQ4MTg3OTgyNTMwMWNkMGUyNzEyNzdkNzQ2MTgyN2YyMjM3YjZkZGZkYTdiZWNkMTQwMmFiNzUyMGM2MWJmMDAwODlmNTUzOWRlYTUwODBmMjg3OTA2ZmFhMjNjYTc5ZWQxMzliYWE5MGNhNzM2MjAzODQ3N2U5OTQ3MTk0YzJlNzI4NWU2NDliZDQwNzJmNWNhYWQ3YTA5ZTE4Y2NhYzk4YThlNWQxMjhjZWIzODkyNzRlYzRlYzgzYWQyZGY1NmM3YmNmNmYzMWFjNDY5MTVhN2Q3OTM5ODNhZjFhMDllN2MxNDg1N2VmY2Q2N2Y2NmI3YzZjN2NhZWM5YmZiOTRjZTY5ZWRhOTg0YWNmN2QwMzQxOGZmZGUyOGRmYzgzNTY0YjBmYmQ5Yzg3ZGE4MWE3YzNhN2Q5MmFlZmI5OWNlNmI4MzlmYjAzNGM2OGYzNWI1YzlhMWM2NWQxNGUxZGI1ZDg0MzEyMjRmNGZjNDZmMmZmNjU4MDVjNjlkNGU2ZmQ2M2I3OTgwYTkzOGY2MzM4YWI0ZjU3MTZiMTc3MzBlNzE4MTI4ZmQwMzAyM2NiZTY3ZThhMjMzM2E2NWI5MTM2YTFhNTQ2MDcwZjYyZTIwMmNkNjViMDAwZmE0NmQ4Yzc4MTYxZmMxM2QyMzFjMzM2MTE2YmMxM2JjYzZhZjhiMWJjZTUwNWNiNDc1NDFiMGI0ZTkyYmE5YmM2ZmMxZTMzYmU4MDhkMzljOTdkMjE3MjJjYjZkMTNhMjRhYjI0MzhjNjUyNzQ5NWJkZWQ3MTczMzM3YTk2ZGIxMGU3YzdjYjBkZmYzODU1ZGJhODA2NjVmZjVhOGYzNzFkNGQ0ZGNiOGJmYmM1ZDUxYzljODgyYjIxMzgxYzBjMThiOTVlNTM3MjEzOGE0YzIxZDUyMjU1NTI4Y2UxOTdmYmViMTZlMmQ1ODJhNDdjYzllMTliZGI1MGFjOGRmMGM4OTg0YTBiMzAyYmI2ZTMwNzZjMjY1MzJkMjY0YTczYmQzZmIxNjlkMTZiMGNlMjkwZWQxY2NiMGI3YjhmOTAzMGU2NjMxZGRlYjVmMjZjNjlhMTE1Yzg5NTM1YmRhY2IyY2U4YjQ1MmQxY2VkOWY5YTg5YzM2NTkyYmZhYmY0ZDdkMDM3ZjdlZDFhY2M4NDZlNDJhNzY0OWQyYWJlMTg4YjEwYThmM2JkNWI4NWIyMmIwNTA5Y2I0ZjVjZTBkNDM4OTVjZTUyYjRjYTEzODI4MjEwZWY2Y2Y3MWY2Y2QzYjYzNzJhNTRlZTJhNDljN2VlZTU3NmI3OWY5ZGVjNDU0N2ZlOTFmYzE1NmQ1N2FiMGNjYmZkNzI3ZWJlMGE4MjVlMjJjZTRjMWEwMDJiMTQ4NDgxZTk2NTRkYjZjZDUzYjFjMjRhNjkwNzcyZTIzZGNmNWE0YzVhNGZiOTU1YWRmYzA1MzJkN2NhMzZhYjU3NzkyOWRiNTY4NjViMWVjYjg5NjY3ZjUyODlmZjBhOTgyNGQ0YzI4MDQ1Yjk1YzA2ZWRhZTA5NDI5ZDgwZDJkMmJhZGMzMGExOWFjYmU3ZTgyYTU2YmE5OWZiM2UzMjM4ZWUxZTcyYTI0NDU5MTBiZTVkMjhiNTkzMzcxOTRiMjkyNTYyODhjM2FkMjgwOGY0MzVkZDQ2YmViZDliMGNjZDFlN2M0ZDBmOGRmODExYzgwYmFhMGQyZjZiMzUxZTc5MzMwODQ5OGJjMzBlNWRiY2FiNDA2ZTIzNzc2ZTIyZDk3Y2U0YWI1ZTk2M2QwNjc2ZTM3NmJhYTEzYWU0M2QyNWMwZDNiZWExYjQ3OThhZmFiYWRkNzg3MDk3NjhiOWRlNWRlYmE4MjE3ZDc0NGY1OTU4ZDQ0Y2FjZjQyZDdlYTM3MzMzNzVkZjE2Y2RlZDU3MDFjNmM4ZThkYjg0MTZjNDQwYWExY2I1ZGI2ODRhMWE0ZjM5ZTI0MDM4YjkwZGRkMzViMWU1ZmEyYzEwYTc5MTgwMDIzYzgxYjRlNmJkY2NlMGVkNjMzNTcwMDVlMTgwYjEzMTJlNWQ0YjMzZDI5MmNhMmU5YmRiYmFlNzQ3YmExNWI0ZmMxN2U3OWQwMWIwYzkzMjlkMjAxZDVhNjRmNzk2NzgzMmI2N2E4YzY3M2NhOGYxMjVjMTJiZTMxZDRmYzIyMTA0ZjNlMDYyMWZhNTBjY2MyMjhkNmJiNjg4YzNkMmRlYjU2Y2U1NDdhNzAwMTAwYjAxMGQ4NGQ5MDg3OGRjNTFmZTY3MjQ3ZTczMmVjNmRiOTQ0YzZjZWM0YjE2MDhkNzFiMGY4ZDQ3MTc3MmJkZTZhMTUzNzY4ZmU1M2M5ZDJiZjVhMzM2MzBlOGJkZGRmZmU4YWU5MGNlODUyZmI1MjYzYmQ2YTYxZGYxNDBiMGZlMTE0Y2NhMzlhMjkyZTgyZWYwYTdlNGY0NjM4Yjk5OWU0NjVlMjJjODc1YmJkMDMxMGUyNzViYjcwZTRmNjZkOGRhMjM1ZDkzMDExMjA4ZDdkZWMzZWFkNGU4MjZkNTM1MThiNTNiNjAwZDMwZmM0MGJhNzRlYmZmMGY2ZTViOTk3NTZmNTk0ODI3YjRjMThmYTU0ZDc4NDAxNTZiNDg1ZDFjNDI0NmE3OGZlYTU5NGZhZDYyNmZiNmZiN2E0MGVjYjZlM2E0OTU3YTA1MWE0M2JkZDM0ZmZiNTc2ZGVhMGM1NWI3MjI3ZGY3NGJkZDcxYWQ5ZjJlMjhiMjRiZWUzYWFhZmU4MTIzZjE3OTRlN2I5ZDY3MDkzZmMxYmVhOTMxZjU0NDUzZDllOGNlZWM4ZDU2ODA1MmQ5OWExY2IyYWIwNTFmZjQ5NmVhYTQxMjIxNTZhOGRkMjYxYTlkYTJkYjY0YzBlOTU1NWFjNjU3Nzk0YzlmZjQ2ZTZjM2ViN2VhNTdkZmQ3NjIwMzNmYzA5NGUyNDQ5YmFmMmFlNTc3MjgyOWQwY2FkZDk1NTY1Yzc0MDE1Y2VkNWJjMWQ1NTljOTllYzI4ZTI3OTllNDdmMGE1MzU4OWNjOTM2Y2UwOTRmNWUxOGZjY2Q3Yzk3YWQ4Y2ZmMDUzNDZjZjU1ODhjYmI3YWZhMWUzPgoKW1BlZXJdClB1YmxpY0tleSA9IGJtWE9DK0YxRnhFTUY5ZHlpSzJINS8xU1V0ekgwSnVWbzUxaDJ3UGZneW89CkVuZHBvaW50ID0gdGVsLmRlLmxsaW1vbml4LnB3Ojg1OQpBbGxvd2VkSVBzID0gMC4wLjAuMC8wLCA6Oi8wCg#🇩🇪 Германия 📶 awg",
@@ -526,7 +522,23 @@ GP_VALVE_MAX_DEAD = 0.75      # ...если «мёртвых» больше эт
 GP_VALVE_MIN_ALIVE = 5        # но если столько серверов из РФ всё же открылись, пробы исправны и отсев остаётся
 # Прошедших из РФ (с учётом лимита стран) не меньше этого — непроверенные и «частичные» в подписку не добираются.
 # 0 = добирать всегда, как раньше.
-GP_STRICT_MIN = int(os.environ.get("GP_STRICT_MIN", "30"))
+GP_STRICT_MIN = int(os.environ.get("GP_STRICT_MIN", "20"))
+
+# Кэш вердиктов Globalping: проверенные недавно не тратят лимит, за несколько запусков покрывается больше серверов.
+# Файл должен сохраняться между запусками (коммит output/ или кэш CI).
+GP_CACHE_FILE = os.environ.get("GP_CACHE_FILE", "output/gp_cache.json")   # "" = без кэша
+GP_CACHE_TTL_H = float(os.environ.get("GP_CACHE_TTL_H", "6"))
+
+# --- Риск блокировки по настройкам конфига (только порядок в списке, не отсев) ---
+# С раннера вне РФ заморозку после ~16 КБ не увидеть, поэтому рискованные варианты опускаем ниже:
+# они проверяются последними и проигрывают при удалении дублей.
+RF_RISK = True
+RISK_RAW_TCP_MS = 600        # Reality/TLS поверх обычного TCP (xhttp / grpc в приоритете)
+RISK_NO_VISION_MS = 400      # VLESS TCP Reality/TLS без flow=xtls-rprx-vision
+RISK_BIG_SNI_MS = 400        # Reality с SNI крупного иностранного бренда (не совпадает с сетью сервера)
+RISK_DEAD_SUBNET_MS = 800    # в той же /24 есть сервер, недоступный из РФ
+RISK_BIG_SNI_RE = re.compile(
+    r"(^|\.)(google|googletagmanager|microsoft|apple|icloud|amazon|mozilla|yahoo|samsung|nvidia|cloudflare)\.[a-z]+$")
 
 # --- Лимиты (check-host.net и время CI) ---
 # check-host.net ограничивает частоту запросов (429). Раньше на каждый конфиг уходило 1 запрос + до 14 опросов
@@ -3055,7 +3067,7 @@ def rank_score(config, latency):
     Теги скорости (❄️/⛄/🧊) по-прежнему считаются по «чистому» latency."""
     hp = _hostport_of(config)
     ru = _ru_ms.get(hp) if hp else None
-    return latency + _ru_pen.get(config, 0) + (ru * RU_SCORE_WEIGHT if ru else 0.0)
+    return latency + _risk.get(config, 0) + _ru_pen.get(config, 0) + (ru * RU_SCORE_WEIGHT if ru else 0.0)
 
 
 def cap_hy2(items):
@@ -3103,7 +3115,7 @@ async def entry_risk_stage(session, items):
                 sc = max(0.0, sc - RU_ENTRY_BONUS_MS)
                 ru_in += 1
         out.append((c, sc))
-    out.sort(key=lambda x: (ru_failed(x[0]), x[1]))
+    out.sort(key=lambda x: (ru_failed(x[0]), risk_key(x)))
     print(f"[i] Риск-скоринг входа: хостеры из зоны блокировок {risky} (штраф {HOSTER_PENALTY_MS} мс), "
           f"вход в РФ {ru_in} (бонус {RU_ENTRY_BONUS_MS} мс), с данными {len(geo)}/{len(set(ips.values()))}")
     return out
@@ -3954,6 +3966,48 @@ def apply_country_cap(items):
 
 
 # ============================================================
+# РИСК БЛОКИРОВКИ В РФ ПО НАСТРОЙКАМ
+# ============================================================
+
+_risk = {}   # config -> добавка к баллу для сортировки (на значки скорости не влияет)
+
+
+def rf_risk_ms(line):
+    if not RF_RISK or line.startswith(HY2_SCHEMES):
+        return 0
+    ob = build_outbound(line)
+    if not ob:
+        return 0
+    stream = ob.get("streamSettings") or {}
+    security = stream.get("security")
+    if security not in ("tls", "reality"):
+        return 0
+    pen = 0
+    if stream.get("network") == "tcp":
+        pen += RISK_RAW_TCP_MS
+        if ob.get("protocol") == "vless":
+            user = ob["settings"]["vnext"][0]["users"][0]
+            if "vision" not in (user.get("flow") or ""):
+                pen += RISK_NO_VISION_MS
+    if security == "reality":
+        sni = str(stream["realitySettings"].get("serverName") or "").lower()
+        if RISK_BIG_SNI_RE.search(sni):
+            pen += RISK_BIG_SNI_MS
+    return pen
+
+
+def risk_key(item):
+    return item[1] + _risk.get(item[0], 0)
+
+
+def _config_subnet(config):
+    hp = get_host_port(config)
+    if not hp:
+        return None
+    return _subnet24(_dns_cache.get(hp[0]) or hp[0])
+
+
+# ============================================================
 # ПРОВЕРКА ИЗ РФ ЧЕРЕЗ GLOBALPING
 # ============================================================
 
@@ -4030,11 +4084,35 @@ async def gp_measure(session, body):
     return "unknown"
 
 
+def gp_cache_load():
+    if not GP_CACHE_FILE:
+        return {}
+    try:
+        data = json.loads(Path(GP_CACHE_FILE).read_text(encoding="utf-8"))
+        limit = time.time() - GP_CACHE_TTL_H * 3600
+        return {k: v for k, v in data.items() if v["t"] > limit and v["v"] in ("ok", "partial", "dead")}
+    except Exception:
+        return {}
+
+
+def gp_cache_save(data):
+    if not GP_CACHE_FILE:
+        return
+    try:
+        path = Path(GP_CACHE_FILE)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _atomic_write(path, json.dumps(data))
+    except Exception as e:
+        print(f"[!] Кэш Globalping не сохранён: {str(e)[:60]}")
+
+
 async def gp_stage(session, items):
     """items: [(config, балл)] по возрастанию балла. Возвращает: сначала прошедшие из РФ, потом остальные."""
     sem = asyncio.Semaphore(GP_CONCURRENCY)
     cache, verdict = {}, {}
     spent, limited = 0, False
+    disk = gp_cache_load()
+    cached = set()
 
     async def one(config):
         nonlocal spent, limited
@@ -4042,6 +4120,11 @@ async def gp_stage(session, items):
         if body is None:
             return
         key = json.dumps(body, sort_keys=True)
+        digest = hashlib.sha1(key.encode("utf-8")).hexdigest()   # в файл не пишем адреса
+        if key not in cache and digest in disk:
+            verdict[config] = disk[digest]["v"]
+            cached.add(config)
+            return
         if key not in cache:
             if limited or spent + GP_PROBES > GP_BUDGET:
                 return
@@ -4057,35 +4140,43 @@ async def gp_stage(session, items):
             limited = True
         else:
             verdict[config] = res
+            if res in ("ok", "partial", "dead"):
+                disk[digest] = {"v": res, "t": time.time()}
 
     def passed_enough():
         n = Counter(country_of(c) for c, _ in items if verdict.get(c) == "ok")
         return sum(min(k, country_cap(code) or k) for code, k in n.items()) >= TARGET_COUNT + GP_SPARE
 
     for i in range(0, len(items), 20):
-        if limited or spent >= GP_BUDGET or passed_enough() or over_budget(0.8):
-            break
+        if passed_enough() or over_budget(0.8):
+            break                       # лимит проверяется внутри one(): кэш читается и без него
         await asyncio.gather(*(one(c) for c, _ in items[i:i + 20]))
 
+    gp_cache_save(disk)
     stat = Counter(verdict.values())
     judged = stat["ok"] + stat["partial"] + stat["dead"]
     valve = (judged >= GP_VALVE_MIN and stat["dead"] > GP_VALVE_MAX_DEAD * judged
              and stat["ok"] + stat["partial"] < GP_VALVE_MIN_ALIVE)
+    dead_nets = set() if valve else {_config_subnet(c) for c, v in verdict.items() if v == "dead"}
+    dead_nets.discard(None)
     good, rest = [], []
     for config, score in items:
         v = verdict.get(config)
+        if v != "ok" and _config_subnet(config) in dead_nets:
+            _risk[config] = _risk.get(config, 0) + RISK_DEAD_SUBNET_MS
         if v == "ok":
             good.append((config, score))
             continue
         if v == "dead" and not valve:
             _reject("из РФ недоступен (Globalping)")
-            health_note(config, False)
+            if config not in cached:
+                health_note(config, False)
             continue
         _ru_pen[config] = GP_UNCHECKED_PENALTY_MS if v in (None, "unknown") else GP_PARTIAL_PENALTY_MS
         rest.append((config, score))
-    rest.sort(key=lambda x: x[1] + _ru_pen.get(x[0], 0))
+    rest.sort(key=lambda x: risk_key(x) + _ru_pen.get(x[0], 0))
     print(f"[i] Globalping (РФ): прошли {stat['ok']}, частично {stat['partial']}, мертво {stat['dead']}, "
-          f"неясно {stat['unknown']}; потрачено тестов {spent}/{GP_BUDGET}"
+          f"неясно {stat['unknown']}; из кэша {len(cached)}; потрачено тестов {spent}/{GP_BUDGET}"
           + (" (лимит API исчерпан)" if limited else "")
           + (" — слишком много «мёртвых», отсев отключён" if valve else ""))
     n = Counter(country_of(c) for c, _ in good)
@@ -4548,13 +4639,16 @@ async def main():
             return
 
         # ---------- 4. лучшие по баллу: без дублей, «из РФ» + повторная проверка ----------
-        working.sort(key=lambda x: x[1])
+        for c, _ in working:
+            _risk[c] = rf_risk_ms(c)
+        working.sort(key=risk_key)
+        print(f"[i] Риск по настройкам (ниже в списке): {sum(1 for c, _ in working if _risk[c])} из {len(working)}")
 
         if _ru_pre:                                    # check-host уже считался в фоне — дожидаемся
             await asyncio.gather(*_ru_pre.values(), return_exceptions=True)
             n_dead = sum(1 for c, _ in working if ru_failed(c))
             # не выкидываем: «мёртвые» по check-host уходят в конец (окончательное решение — в select_best)
-            working.sort(key=lambda x: (ru_failed(x[0]), x[1]))
+            working.sort(key=lambda x: (ru_failed(x[0]), risk_key(x)))
             print(f"[i] check-host: мертво {n_dead} из {len(working)}, частично {_ru_st['weak']}, "
                   f"неизвестно {_ru_st['unknown']} (отсев — только если check-host надёжен)")
 

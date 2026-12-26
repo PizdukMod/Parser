@@ -48,17 +48,14 @@ SOURCES = [
     # Из чс
     "https://sub.safecdn.eu.cc/sub",
     "https://raw.githubusercontent.com/Buffetbarko/Universal-Proxy-Config-Parser-/main/whitelist_vpn.txt",
-    "https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_plain_bs.txt",
     "https://gidroksi.fun/free",
     "https://bit.ly/4AoghTE",
-    "https://sub.my-vpn.click/subscriptions/9yUzAsuAH535uk2DSFHSlg.txt",
     "https://pozor.bond/sub/8ka8lwpfuf8r",
     "https://clck.ru/3Xp2vy#Kenguru",
     "https://pozor.bond/sub/bf49b9e66c5d4edc8486",
     "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
     "https://hub.mos.ru/rkp/subs/-/raw/main/all",
-    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
-]
+    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌]
 
 # ============================================================
 # МЕТКИ ИСТОЧНИКОВ — эмодзи в КОНЦЕ названия конфига показывает, откуда он взят

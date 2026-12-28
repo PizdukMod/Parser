@@ -37,6 +37,7 @@ SOURCES = [
     "https://bit.ly/4AoghTE",
     "https://pozor.bond/sub/8ka8lwpfuf8r",
     "https://clck.ru/3Xp2vy#Kenguru",
+    "https://clck.ru/3VbV3Z",
     "https://pozor.bond/sub/bf49b9e66c5d4edc8486",
     "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
     "https://pozor.bond/sub/h4hzbsee53be", #улитка

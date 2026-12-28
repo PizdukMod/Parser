@@ -55,7 +55,8 @@ SOURCES = [
     "https://pozor.bond/sub/bf49b9e66c5d4edc8486",
     "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
     "https://hub.mos.ru/rkp/subs/-/raw/main/all",
-    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌]
+    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
+]
 
 # ============================================================
 # МЕТКИ ИСТОЧНИКОВ — эмодзи в КОНЦЕ названия конфига показывает, откуда он взят

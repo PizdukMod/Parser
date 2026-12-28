@@ -39,7 +39,7 @@ SOURCES = [
     "https://clck.ru/3Xp2vy#Kenguru",
     "https://pozor.bond/sub/bf49b9e66c5d4edc8486",
     "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
-    "https://pozor.bond/sub/9xnb9v67465y", #FreeUlitka🐌
+    "https://pozor.bond/sub/h4hzbsee53be", #улитка
 ]
 
 # Источники с датой окончания: начиная с этой даты (включительно) источник пропускается САМ, список SOURCES

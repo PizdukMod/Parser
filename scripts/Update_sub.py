@@ -35,10 +35,7 @@ SOURCES = [
     "https://github.com/Remiuc0ff/vpn-hiddifycode/raw/refs/heads/main/allhiddifyvpn",
     "https://gidroksi.fun/free",
     "https://bit.ly/4AoghTE",
-    "https://pozor.bond/sub/8ka8lwpfuf8r",
-    "https://clck.ru/3Xp2vy#Kenguru",
     "https://clck.ru/3VbV3Z",
-    "https://pozor.bond/sub/bf49b9e66c5d4edc8486",
     "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
     "https://pozor.bond/sub/h4hzbsee53be", #улитка
 ]
@@ -142,6 +139,8 @@ PINNED_CONFIGS = [
     "#support-url: t.me/Harachok",
     "#profile-update-interval: 6",
     "vless://01717139-0d84-43c7-943e-11e57c477eb0@welcome.klikvps.ru:443/?type=tcp&encryption=none&flow=xtls-rprx-vision&sni=welcome.klikvps.ru&fp=qq&security=reality&pbk=m6X2_QbKUWAY1tIMWDJoqauPMTFG7FudYL4hG2sp7XU&sid=b878ae6472188818#%F0%9F%87%B3%F0%9F%87%B1%20%D0%A2%D0%B5%D0%BB%D0%B5%D0%B3%D1%80%D0%B0%D0%BC%20%E2%9D%84%EF%B8%8F%20%28telegram-only%29%20",
+    "vless://cacf23fd-33ba-47f7-ad31-15dfd6d64ae7@185.130.115.122:443/?type=tcp&encryption=none&flow=&security=tls&sni=ru.reddotcorp.org&fp=firefox#%F0%9F%87%B7%F0%9F%87%BA%20%D0%A0%D0%BE%D1%81%D1%81%D0%B8%D1%8F",
+    "vless://f1dbff03-6b63-47aa-b7e9-9722beb5d9c6@195.80.51.219:443/?type=tcp&encryption=none&flow=&sni=195.80.51.219&fp=firefox&security=reality&pbk=fNfokzklCF4l_c8k8PciOCjm5ecNoF_sNLjEtaO-xzI&sid=db04ce8bdb8900f1#%F0%9F%87%B3%F0%9F%87%B1%20%D0%9D%D0%B8%D0%B4%D0%B5%D1%80%D0%BB%D0%B0%D0%BD%D0%B4%D1%8B%20%F0%9F%90%8C",
     "vless://8958b1b9-6858-4dcd-9674-02194025bdd0@178.248.232.67:63443/?type=grpc&encryption=none&flow=&serviceName=x5.lk.v1.AccountService&security=tls&sni=lk.x5.ru&fp=qq#%F0%9F%87%B3%F0%9F%87%B1%20%F0%9F%8E%AE%20%D0%9D%D0%B8%D0%B4%D0%B5%D1%80%D0%BB%D0%B0%D0%BD%D0%B4%D1%8B%20%E2%9A%A1%20YT%20%F0%9F%93%BA%20AI%F0%9F%A4%96%20%F0%9F%9F%A2torrent%20%F0%9F%93%B6%20LTE",
     "vless://ec384608-a17e-4fed-9337-e35824e4f2e8@45.91.250.84:443/?type=tcp&encryption=none&flow=xtls-rprx-vision&sni=dl.google.com&fp=firefox&security=reality&pbk=rpUx9xqXO0yqkzqg0qn1JJfPrHlV1JEV7SVZtRoGhC8&sid=758aa1a5cb593056#%F0%9F%87%A9%F0%9F%87%AA%20%D0%93%D0%B5%D1%80%D0%BC%D0%B0%D0%BD%D0%B8%D1%8F",
     "vmess://eyJhZGQiOiIxMDcuMTQ5LjE4NS4yNTAiLCJhaWQiOiIwIiwiYWxwbiI6IiIsImZwIjoiIiwiaG9zdCI6IiIsImlkIjoiNjVhMzcwZTgtMGI3Yi00ODRkLThhNDYtYTgxMjg4ZWVkNTEzIiwibmV0Ijoid3MiLCJwYXRoIjoiL3ZtZXNzIiwicG9ydCI6IjgwODAiLCJwcyI6IvCfh6/wn4e1INCv0L/QvtC90LjRjyDwn5CMIiwic2N5IjoiYXV0byIsInNuaSI6IiIsInRscyI6IiIsInR5cGUiOiIiLCJ2IjoiMiJ9",

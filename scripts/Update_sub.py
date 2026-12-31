@@ -50,6 +50,15 @@ SOURCE_EXPIRES = {
 }
 ALL_SOURCES = list(SOURCES)
 
+# Доверенные источники: берутся мимо всех фильтров и проверки ядром.
+#   "all" — берём всё без проверки;  "tcp" — только те, чей сервер отвечает по TCP (hy2 — без проверки).
+# Убрать источник из этого словаря = снова проверять его полностью.
+TRUSTED_SOURCES = {
+    "https://clck.ru/3VbV3Z": "all",
+    "https://raw.githubusercontent.com/iseeyoou26-wq/CryNet-SysTems-VPN-vless/main/subscriptions/vless_all.txt": "tcp",
+    "https://notfreesubnewcode.newcodevless.workers.dev/f6be460b9f146ce5491dcd9fa827e32e6a51f1e4b3fa3b5800e06e18750bb161": "tcp",
+}
+
 
 # ============================================================
 # МЕТКИ ИСТОЧНИКОВ — эмодзи в КОНЦЕ названия конфига показывает, откуда он взят
@@ -151,14 +160,14 @@ PINNED_CONFIGS = [
 # НАСТРОЙКИ
 # ============================================================
 
-TARGET_COUNT = 60          # сколько конфигов взять в итоге (не считая закреплённых)
+TARGET_COUNT = 150          # сколько конфигов взять в итоге (не считая закреплённых)
 EARLY_STOP_MULT = 5        # остановить проверку, когда найдено TARGET_COUNT * N рабочих
                            # (запас нужен: часть отсеется проверкой «из РФ»). 0 = проверять все (было 5)
 
-MAX_PING_MS = 3000         # отсечка совсем медленных (итоговый балл: пинг + вклад скорости)
+MAX_PING_MS = 5000         # отсечка совсем медленных (итоговый балл: пинг + вклад скорости)
 GOOD_PING_MS = 300         # «быстрый» сервер (❄️ в названии); ≤3× — ⛄, дальше — 🧊
 
-MAX_TCP_PING_MS = 2500     # TCP-пинг выше этого (или нет ответа) — в ядро не идёт
+MAX_TCP_PING_MS = 4000     # TCP-пинг выше этого (или нет ответа) — в ядро не идёт
 TCP_CONCURRENCY = 500      # одновременных TCP-проверок (было 200)
 
 # --- Зима ---
@@ -204,7 +213,7 @@ GEMINI_HEADERS = {
 
 
 # --- Cheburcheck: реестр блокировок РКН + заблокированные CDN (те же списки, что использует cheburcheck.ru) ---
-CHEBUR_CHECK = True
+CHEBUR_CHECK = False
 CHEBUR_RKN_IP_URLS = ["https://antifilter.download/list/allyouneed.lst"]        # IP/подсети из реестра РКН
 CHEBUR_RKN_DOMAIN_URLS = ["https://antifilter.download/list/domains.lst"]       # домены из реестра РКН
 CHEBUR_CDN_URLS = ["https://raw.githubusercontent.com/123jjck/cdn-ip-ranges/main/all/all_plain_ipv4.txt"]
@@ -266,18 +275,18 @@ TEST_URLS = [
 # не работает (неверный ключ, мёртвый reality и т.п.), за QUICK_TIMEOUT секунд, а не за минуту.
 QUICK_CHECK = True
 QUICK_URLS = TEST_URLS[:2]  # какие URL дёргаем
-QUICK_TIMEOUT = 5.0         # сек на запрос
-QUICK_MIN_OK = 2            # сколько из QUICK_URLS должны ответить (оба; есть повторная попытка)
+QUICK_TIMEOUT = 8.0         # сек на запрос
+QUICK_MIN_OK = 1            # сколько из QUICK_URLS должны ответить (оба; есть повторная попытка)
 
 # Проверка: тестовые URL должны отвечать, но одиночный сбой прощается.
 # Холодный раунд = быстрый шлюз; тёплые запросы (keep-alive и доп. раунды) идут в пинг.
 CHECK_ROUNDS = 1            # раундов всего (1 = холодный + один тёплый проход после паузы)
-TEST_MAX_FAILS = 1          # сколько запросов можно провалить
+TEST_MAX_FAILS = 2          # сколько запросов можно провалить
 
 # --- Защита от «соединение закрыто» и тайм-аутов ---
 IDLE_PAUSE = 1.0            # пауза перед повторным запросом по тому же соединению (было 2.0)
 BURST_PARALLEL = 8          # параллельных запросов на новых соединениях
-BURST_MAX_FAILS = 1         # сколько из них можно провалить (из 8)
+BURST_MAX_FAILS = 4         # сколько из них можно провалить (из 8)
 
 # --- YouTube (ЖЁСТКО: не открылся — конфиг отсеивается) ---
 # Три запроса через туннель: главная страница (большой ответ — заодно ловит обрыв соединения
@@ -314,17 +323,17 @@ DEEP_URLS = [
 ]
 DEEP_BYTES = 200_000           # сколько байт по проводу должно прийти (порог блокировки ~14–24 КБ)
 DEEP_STREAMS = 3               # параллельных загрузок на новых соединениях
-DEEP_MIN_OK = 2                # сколько из них должны дойти до конца (один из URL может быть недоступен)
+DEEP_MIN_OK = 1                # сколько из них должны дойти до конца (один из URL может быть недоступен)
 DEEP_STALL = 4.0               # сек без единого байта — зависание (признак блокировки)
 DEEP_TIMEOUT = 12.0            # сек на одну загрузку
 DEEP_RETRIES = 1               # повтор, если часть потоков прошла (шаткий URL), а не ни одного
-DEEP_CONFIRM = True            # повторить глубокую загрузку в подтверждающем прогоне (отсев «мигающих»)
+DEEP_CONFIRM = False            # повторить глубокую загрузку в подтверждающем прогоне (отсев «мигающих»)
 # Анти-троттлинг: ТСПУ часто не рвёт поток, а душит его до единиц КБ/с — 200 КБ «доезжают» за 10 сек и
 # проверка зелёная, а в клиенте вечная загрузка. Поэтому у КАЖДОГО потока есть минимальная скорость
 # (после DEEP_RATE_AFTER сек) и максимальная пауза между кусками данных.
-DEEP_MIN_KBPS = 80             # КБ/с на один поток (после DEEP_RATE_AFTER сек); 0 = не проверять
+DEEP_MIN_KBPS = 30             # КБ/с на один поток (после DEEP_RATE_AFTER сек); 0 = не проверять
 DEEP_RATE_AFTER = 2.5          # сек: с этого момента начинаем требовать DEEP_MIN_KBPS
-DEEP_MAX_GAP = 3.0             # сек без данных посреди потока — «рваный» поток (0 = не проверять)
+DEEP_MAX_GAP = 0             # сек без данных посреди потока — «рваный» поток (0 = не проверять)
 DEEP_URLS_EXTRA = [            # запасные адреса: потоки берутся по кругу, один недоступный URL не губит конфиг
     "https://speedtest.tele2.net/10MB.zip",
     "https://download.thinkbroadband.com/10MB.zip",
@@ -431,7 +440,7 @@ EXCLUDE_EXIT_COUNTRIES = set()
 # {"US": 6} — не больше 6 конфигов с выходом в США; остальное место займут другие страны.
 # Закреплённые (PINNED_CONFIGS) в лимит не входят. Пусто {} и MAX_PER_COUNTRY_DEFAULT = 0 — без ограничений.
 # Код страны — двухбуквенный (US, DE, NL, FI ...). Страны, которых нет в словаре, берут MAX_PER_COUNTRY_DEFAULT.
-MAX_PER_COUNTRY = {"US": 6}
+MAX_PER_COUNTRY = {"US": 20}
 MAX_PER_COUNTRY_DEFAULT = 0     # 0 = без лимита для остальных стран (например 12 — не больше 12 на страну)
 
 # --- Реальная проверка выходного IP ---
@@ -444,7 +453,7 @@ IP_ECHO_URLS = [
 REQUIRE_EXIT_IP = True      # не получили выходной IP или он = нашему → конфиг нерабочий
 DEDUPE_BY_EXIT_IP = True    # дубли по реальному выходному IP
 DEDUPE_BY_SETTINGS = True   # дубли: те же host:port и настройки, но разные uuid/пароли
-MAX_PER_SUBNET = 3          # максимум серверов из одной подсети /24 (0 = без лимита):
+MAX_PER_SUBNET = 8          # максимум серверов из одной подсети /24 (0 = без лимита):
                             # «фермы» из одной подсети разом падают/блокируются
 
 # --- Проверка «для РФ», когда раннер в США ---
@@ -452,7 +461,7 @@ MAX_PER_SUBNET = 3          # максимум серверов из одной 
 # паузы, выходной IP не совпал с нашим. Всё остальное — МЯГКО: проваленная проверка даёт штраф
 # к баллу, а отсев только если провалено больше SOFT_FAIL_LIMIT. False — всё жёстко, как раньше.
 SOFT_CHECK = True
-SOFT_FAIL_LIMIT = 1
+SOFT_FAIL_LIMIT = 2
 SOFT_PENALTY_MS = 700
 # Проверки, провал которых = будущий «Тайм-аут» в клиенте: отсев сразу, без «мягкого» прощения.
 HARD_REASONS = (
@@ -460,7 +469,7 @@ HARD_REASONS = (
     "параллельные запросы (залп)",
 )
 # Первый запрос через туннель (рукопожатие + ответ) дольше этого — клиент отвалится по тайм-ауту.
-COLD_MAX_MS = 4500          # 0 = не проверять
+COLD_MAX_MS = 8000          # 0 = не проверять
 QUICK_RETRY = True          # быстрый шлюз: одна повторная попытка (маршрут США→мир нестабилен)
 TCP_RETRIES = 1             # повтор TCP-проверки (флапы маршрута США→сервер)
 
@@ -519,7 +528,7 @@ GP_VALVE_MAX_DEAD = 0.75      # ...если «мёртвых» больше эт
 GP_VALVE_MIN_ALIVE = 5        # но если столько серверов из РФ всё же открылись, пробы исправны и отсев остаётся
 # Прошедших из РФ (с учётом лимита стран) не меньше этого — непроверенные и «частичные» в подписку не добираются.
 # 0 = добирать всегда, как раньше.
-GP_STRICT_MIN = int(os.environ.get("GP_STRICT_MIN", "20"))
+GP_STRICT_MIN = int(os.environ.get("GP_STRICT_MIN", "0"))
 
 # Кэш вердиктов Globalping: проверенные недавно не тратят лимит, за несколько запусков покрывается больше серверов.
 # Файл должен сохраняться между запусками (коммит output/ или кэш CI).
@@ -567,9 +576,9 @@ RF_STATIC_FILTER = True
 # Повторная проверка лучших кандидатов отдельным запуском ядра (идёт ПАРАЛЛЕЛЬНО с проверкой «из РФ»):
 # отсекает «мигающие» серверы, которые прошли проверку случайно.
 CONFIRM_BEST = True
-CONFIRM_RUNS = 2           # сколько ДОПОЛНИТЕЛЬНЫХ прогонов должен пройти конфиг (идёт параллельно с check-host — почти бесплатно)
+CONFIRM_RUNS = 1           # сколько ДОПОЛНИТЕЛЬНЫХ прогонов должен пройти конфиг (идёт параллельно с check-host — почти бесплатно)
 CONFIRM_PAUSE = 6.0       # пауза между прогонами: «мигающие» и перегруженные серверы сыплются именно через 10-30 сек
-CONFIRM_YOUTUBE = True     # в каждом подтверждающем прогоне заново открываем YouTube (главное требование ЧС)
+CONFIRM_YOUTUBE = False     # в каждом подтверждающем прогоне заново открываем YouTube (главное требование ЧС)
 CONFIRM_MAX_DRIFT = 3.0    # подтверждающий пинг хуже первого в N раз (и на +800 мс) — сервер «плывёт», отсев
 
 # --- История стабильности между запусками (output/health.json) ---
@@ -593,7 +602,7 @@ CONFIRM_CONCURRENCY = 25   # (было 5)
 # Одна загрузка ~SUSTAIN_SECONDS сек на новом соединении: пауза посреди потока > SUSTAIN_MAX_GAP или средняя скорость
 # ниже SUSTAIN_MIN_KBPS = отсев. Достаточно, чтобы выдержал ХОТЯ БЫ ОДИН из SUSTAIN_TRIES адресов (один URL может быть
 # просто медленным сам по себе). SUSTAIN_CHECK=0 в переменных окружения — отключить.
-SUSTAIN_CHECK = os.environ.get("SUSTAIN_CHECK", "1").strip() != "0"
+SUSTAIN_CHECK = os.environ.get("SUSTAIN_CHECK", "0").strip() != "0"
 SUSTAIN_SECONDS = 6.0
 SUSTAIN_MAX_GAP = 2.5          # сек без данных посреди потока
 SUSTAIN_MIN_KBPS = 150         # средняя скорость одного потока, КБ/с
@@ -4479,6 +4488,30 @@ async def main():
         seen = {dedupe_key(c) for c in pinned_protos}
         seen_settings = {settings_key(c) for c in pinned_protos} if DEDUPE_BY_SETTINGS else set()
 
+        # доверенные источники забираем ДО фильтров ("all" — первыми)
+        trusted, need_tcp = [], []
+        got = {r[0]: r[1] for r in results if isinstance(r, tuple)}
+        for url, mode in sorted(TRUSTED_SOURCES.items(), key=lambda x: x[1] != "all"):
+            for c in got.get(url, []):
+                k = dedupe_key(c)
+                if k in seen:
+                    continue
+                if mode == "all" or c.startswith(HY2_SCHEMES + ("tuic://",)):
+                    seen.add(k)
+                    trusted.append(c)
+                else:
+                    need_tcp.append(c)
+        pings = dict(await tcp_filter(trusted + need_tcp))
+        for c in need_tcp:
+            k = dedupe_key(c)
+            if c in pings and k not in seen:
+                seen.add(k)
+                trusted.append(c)
+        trusted = [(c, pings.get(c, 1000.0)) for c in trusted]
+        if DEDUPE_BY_SETTINGS:
+            seen_settings.update(settings_key(c) for c, _ in trusted)
+        print(f"[i] Из доверенных источников взято без проверки ядром: {len(trusted)}")
+
         unique = []
         same_settings = 0
         for c in all_configs:
@@ -4553,7 +4586,7 @@ async def main():
             what = "tuic/ssr" if hy2_enabled else "hy2/tuic/ssr"
             print(f"[i] Без проверки ({what}): {skipped}")
 
-        if not xray_cands and not hy2_cands:
+        if not xray_cands and not hy2_cands and not trusted:
             print("[x] Нет конфигов для проверки.")
             return
 
@@ -4584,7 +4617,7 @@ async def main():
             print(f"[i] Hy2 (UDP, без TCP-проверки): {len(hy2_cands)}")
 
         candidates = interleave(tcp_ok, hy2_cands)
-        if not candidates:
+        if not candidates and not trusted:
             print("[x] Ни один сервер не ответил по TCP.")
             return
 
@@ -4627,7 +4660,7 @@ async def main():
         hy2_ok = sum(1 for c, _ in working if c.startswith(HY2_SCHEMES))
         print(f"[✓] Рабочих: {len(working)} (из них hy2: {hy2_ok})")
 
-        if not working:
+        if not working and not trusted:
             print("[x] Рабочих конфигов нет.")
             if _fail:
                 print("\n[i] Причины отказов:")
@@ -4670,7 +4703,7 @@ async def main():
         if MIN_SPEED_MBPS:
             stage(f"Замер скорости (цель ≥ {MIN_SPEED_MBPS:g} МБ/с): {len(working)} кандидатов...")
             working = await speed_stage(working)
-            if not working:
+            if not working and not trusted:
                 print("[x] После замера скорости рабочих не осталось.")
                 if _fail:
                     print("\n[i] Причины отказов:")
@@ -4684,6 +4717,7 @@ async def main():
 
         stage("Отбор лучших (повторный прогон)...")
         best = await select_best(session, working)
+        best = trusted + best
         speeds = sorted(_deep_kbps[c] for c, _ in best if c in _deep_kbps)
         if speeds:
             print(f"[i] Скорость загрузки через туннель у отобранных (КБ/с): медиана {statistics.median(speeds):.0f}, "
@@ -4747,6 +4781,10 @@ async def main():
         cascades = 0
         gemini_n = 0
         for (config, latency), (code, name) in zip(best, geos):
+            if not code:                              # доверенные без проверки: страна по IP сервера
+                hit = entry_geo.get(entry_ip.get(config))
+                if hit:
+                    code, name = hit[0], make_geo_name(hit[0], None)
             final_name = name or "🌐 Неизвестно"
 
             # каскад: страна ВХОДА (сервер из конфига) ≠ страна выхода; вход не за CDN
@@ -4783,7 +4821,7 @@ async def main():
     final_list = header + renamed
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    keep_old = _publish_regression(len(pinned_protos) + len(renamed), len(pinned_protos) + TARGET_COUNT)
+    keep_old = _publish_regression(len(pinned_protos) + len(renamed), len(pinned_protos) + TARGET_COUNT)  # доверенные идут сверх TARGET_COUNT
     if not keep_old:
         _atomic_write(OUTPUT_FILE, "\n".join(final_list) + "\n")
 

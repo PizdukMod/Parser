@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 # PizdukVPN «ЧС» ❄️
 
@@ -4393,6 +4394,46 @@ def interleave(a, b):
 
 
 # ============================================================
+# СТРАНА ДЛЯ ДОВЕРЕННЫХ (без отсева) и запасные способы её узнать
+# ============================================================
+
+async def probe_country(line):
+    """Узнаёт выходную страну через ядро. Не получилось — конфиг всё равно остаётся в подписке."""
+    if line in _trace_loc or over_budget(0.95):
+        return
+    try:
+        async with running_core(line) as port:
+            if port is None:
+                return
+            conn = _proxy_connector(f"socks5://127.0.0.1:{port}")
+            async with aiohttp.ClientSession(connector=conn) as sess:
+                tr = await fetch_trace(sess)
+                ip = tr[0] if tr else await fetch_ip(sess)
+            if ip:
+                _exit_ip[line] = ip
+            if tr and tr[1]:
+                _trace_loc[line] = tr[1]
+    except Exception:
+        pass
+
+
+def original_name(line):
+    """Название конфига из подписки-источника."""
+    try:
+        if line.startswith("vmess://"):
+            return str(json.loads(b64decode_safe(line[len("vmess://"):])).get("ps") or "").strip()
+        return unquote(line.split("#", 1)[1]).strip() if "#" in line else ""
+    except Exception:
+        return ""
+
+
+def code_from_name(name):
+    """Код страны по последнему флагу в названии или None."""
+    flags = re.findall("[\U0001F1E6-\U0001F1FF]{2}", name)
+    return "".join(chr(ord(ch) - 127397) for ch in flags[-1]) if flags else None
+
+
+# ============================================================
 # MAIN
 # ============================================================
 
@@ -4717,6 +4758,9 @@ async def main():
 
         stage("Отбор лучших (повторный прогон)...")
         best = await select_best(session, working)
+        if trusted:
+            stage(f"Определяю выходные страны доверенных: {len(trusted)}...")
+            await asyncio.gather(*(probe_country(c) for c, _ in trusted))
         best = trusted + best
         speeds = sorted(_deep_kbps[c] for c, _ in best if c in _deep_kbps)
         if speeds:
@@ -4781,16 +4825,22 @@ async def main():
         cascades = 0
         gemini_n = 0
         for (config, latency), (code, name) in zip(best, geos):
-            if not code:                              # доверенные без проверки: страна по IP сервера
-                hit = entry_geo.get(entry_ip.get(config))
-                if hit:
-                    code, name = hit[0], make_geo_name(hit[0], None)
-            final_name = name or "🌐 Неизвестно"
+            exit_known = bool(code)                   # страна измерена через туннель
+            if not code:                              # не измерили: флаг из названия, потом IP сервера
+                orig = original_name(config)
+                code = code_from_name(orig)
+                if code:
+                    name = make_geo_name(code, None)
+                else:
+                    hit = entry_geo.get(entry_ip.get(config))
+                    if hit and not any(w in hit[1] for w in CDN_WORDS):
+                        code, name = hit[0], make_geo_name(hit[0], None)
+            final_name = name or original_name(config) or "🌐 Сервер"
 
             # каскад: страна ВХОДА (сервер из конфига) ≠ страна выхода; вход не за CDN
             ip = entry_ip.get(config)
             eg = entry_geo.get(ip) if ip else None
-            if code and eg and ip != _exit_ip.get(config) and eg[0] != code.upper() \
+            if exit_known and eg and ip != _exit_ip.get(config) and eg[0] != code.upper() \
                     and not any(w in eg[1] for w in CDN_WORDS):
                 final_name = f"{get_country_flag(eg[0])} -> {final_name}"  # {флаг входа} -> {флаг выхода} ...
                 cascades += 1

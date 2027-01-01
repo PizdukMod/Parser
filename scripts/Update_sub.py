@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 # PizdukVPN «ЧС» ❄️
 
@@ -4434,6 +4433,42 @@ def code_from_name(name):
 
 
 # ============================================================
+# МУСОР: заглушки и рекламные «профили»
+# ============================================================
+JUNK_HOSTS = {"localhost", "example.com", "example.org", "t.me", "telegram.me"}
+JUNK_NAME_RE = re.compile(
+    r"(подписк\w* (истек|закончил|не активн)|трафик (закончил|исчерпан)|"
+    r"обновите подписку|купить (vpn|впн|подписку)|subscription (expired|ended))", re.I)
+
+
+def is_junk(line):
+    """True — это не сервер: нулевой UUID, фиктивный адрес/порт или объявление вместо конфига."""
+    try:
+        hp = get_host_port(line)
+        if not hp:
+            return line.startswith(("vless://", "vmess://", "trojan://", "ss://"))
+        host, port = str(hp[0]).strip("[]").lower(), int(hp[1])
+        if port <= 1 or port > 65535 or host in JUNK_HOSTS:
+            return True
+        try:
+            ip = ipaddress.ip_address(host)
+            if not ip.is_global or ip.is_multicast:
+                return True
+        except ValueError:
+            if "." not in host:
+                return True
+        if line.startswith("vmess://"):
+            uid = str(json.loads(b64decode_safe(line[len("vmess://"):])).get("id", ""))
+        else:
+            uid = unquote(line.split("://", 1)[1].split("@", 1)[0]) if "@" in line else ""
+        if uid and not uid.strip("0-"):          # 00000000-0000-... и подобное
+            return True
+        return bool(JUNK_NAME_RE.search(original_name(line)))
+    except Exception:
+        return False
+
+
+# ============================================================
 # MAIN
 # ============================================================
 
@@ -4531,7 +4566,7 @@ async def main():
 
         # доверенные источники забираем ДО фильтров ("all" — первыми)
         trusted, need_tcp = [], []
-        got = {r[0]: r[1] for r in results if isinstance(r, tuple)}
+        got = {r[0]: [c for c in r[1] if not is_junk(c)] for r in results if isinstance(r, tuple)}
         for url, mode in sorted(TRUSTED_SOURCES.items(), key=lambda x: x[1] != "all"):
             for c in got.get(url, []):
                 k = dedupe_key(c)
@@ -4555,7 +4590,9 @@ async def main():
 
         unique = []
         same_settings = 0
-        for c in all_configs:
+        clean = [c for c in all_configs if not is_junk(c)]
+        print(f"[i] Мусорных/рекламных профилей убрано: {len(all_configs) - len(clean)}")
+        for c in clean:
             k = dedupe_key(c)
             if k in seen:
                 continue
@@ -4835,7 +4872,8 @@ async def main():
                     hit = entry_geo.get(entry_ip.get(config))
                     if hit and not any(w in hit[1] for w in CDN_WORDS):
                         code, name = hit[0], make_geo_name(hit[0], None)
-            final_name = name or original_name(config) or "🌐 Сервер"
+            # из исходного названия убираем ссылки и @каналы
+            final_name = name or re.sub(r"(https?://|t\.me/|@)\S+", "", original_name(config)).strip() or "🌐 Сервер"
 
             # каскад: страна ВХОДА (сервер из конфига) ≠ страна выхода; вход не за CDN
             ip = entry_ip.get(config)

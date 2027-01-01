@@ -36,6 +36,7 @@ SOURCES = [
     "https://gidroksi.fun/free",
     "https://bit.ly/4AoghTE",
     "https://clck.ru/3VbV3Z",
+    "https://raw.githubusercontent.com/PizdukMod/PizdukVPN/refs/heads/main/sub",
     "https://raw.githubusercontent.com/iseeyoou26-wq/CryNet-SysTems-VPN-vless/main/subscriptions/vless_all.txt",
     "https://notfreesubnewcode.newcodevless.workers.dev/f6be460b9f146ce5491dcd9fa827e32e6a51f1e4b3fa3b5800e06e18750bb161",
     "https://hub.mos.ru/akelladejavu/bunker-premium/-/raw/main/pass_b64.txt",
